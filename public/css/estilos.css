@@ -147,3 +147,23 @@ a { color: inherit; text-decoration: none; }
 .btn-chico { padding: .35rem .9rem; font-size: .85rem; margin: 0 !important; }
 .vacio { text-align: center; color: var(--indigo-300); padding: 1rem; }
 .mini-form { margin-top: 1.5rem; padding-top: 1rem; border-top: 2px dashed var(--indigo-100); }
+
+/* Panel del patrocinador */
+.filtros { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .8rem; align-items: end; margin-bottom: .5rem; }
+.filtros label { margin: 0 0 .3rem; }
+.check { display: flex !important; align-items: center; gap: .5rem; margin: .8rem 0 1rem !important; font-weight: 600; cursor: pointer; }
+.check input { width: auto !important; accent-color: var(--indigo-600); }
+.atleta[hidden] { display: none; }
+.atleta details { margin-top: .8rem; }
+.atleta summary { cursor: pointer; color: var(--indigo-600); font-weight: 600; }
+.atleta details p, .atleta details li { font-size: .88rem; margin-top: .4rem; }
+.atleta details ul { padding-left: 1.2rem; }
+.atleta .btn { width: 100%; margin-top: 1rem; text-align: center; }
+.conteo { color: var(--indigo-700); font-weight: 600; margin-bottom: 1rem; }
+dialog { border: none; border-radius: 24px; padding: 2rem; width: min(440px, 92vw); box-shadow: 0 25px 60px rgba(30,27,75,.5); margin: auto; }
+dialog::backdrop { background: rgba(30,27,75,.65); backdrop-filter: blur(3px); }
+dialog[open] { animation: subir .3s ease; }
+dialog h3 { color: var(--indigo-700); margin-bottom: .5rem; }
+dialog .fila { display: flex; gap: .6rem; margin-top: 1rem; }
+dialog .fila .btn { flex: 1; margin: 0; }
+@media (max-width: 640px) { .filtros { grid-template-columns: 1fr; } }

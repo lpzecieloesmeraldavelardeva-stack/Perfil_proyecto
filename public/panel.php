@@ -5,6 +5,7 @@ if (empty($_SESSION['usuario'])) { header('Location: /login.php'); exit; }
 $db  = conectar();
 $uid = (int)$_SESSION['usuario']['id'];
 $rol = $_SESSION['usuario']['rol'];
+if ($rol === 'patrocinador') { require __DIR__ . '/../includes/panel_patrocinador.php'; exit; }
 
 /* ---------- Acciones del deportista ---------- */
 if ($rol === 'deportista' && $_SERVER['REQUEST_METHOD'] === 'POST') {
