@@ -1,1 +1,3 @@
-config/db.php
+.env
+node_modules
+legacy-php/config/db.php
