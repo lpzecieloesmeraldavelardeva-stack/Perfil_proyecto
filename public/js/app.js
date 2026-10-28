@@ -86,3 +86,80 @@ if (inBuscar) {
   }));
   document.getElementById('dlg-cerrar').addEventListener('click', () => dlg.close());
 }
+
+// Campanita de notificaciones
+const btnCampana = document.getElementById('btn-campana');
+if (btnCampana) {
+  const badge = document.getElementById('badge');
+  const caja  = document.getElementById('lista-notif');
+  const items = document.getElementById('notif-items');
+  let anterior = null;
+
+  function aviso(texto) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = '🔔 ' + texto;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 4500);
+  }
+
+  async function marcar(id) {
+    const datos = new URLSearchParams();
+    if (id) datos.set('id', id);
+    await fetch('/notificaciones.php', { method: 'POST', body: datos });
+    cargarNotif();
+  }
+
+  async function cargarNotif() {
+    try {
+      const r = await fetch('/notificaciones.php');
+      if (!r.ok) return;
+      const d = await r.json();
+
+      badge.textContent = d.no_leidas > 99 ? '99+' : d.no_leidas;
+      badge.hidden = d.no_leidas === 0;
+
+      if (anterior !== null && d.no_leidas > anterior && d.lista.length) {
+        btnCampana.classList.add('suena');
+        setTimeout(() => btnCampana.classList.remove('suena'), 1800);
+        aviso(d.lista[0].mensaje);
+      }
+      anterior = d.no_leidas;
+
+      items.replaceChildren();
+      if (!d.lista.length) {
+        const v = document.createElement('div');
+        v.className = 'notif-vacia';
+        v.textContent = 'No tienes notificaciones aún 🌟';
+        items.appendChild(v);
+      }
+      d.lista.forEach(n => {
+        const fila = document.createElement('div');
+        fila.className = 'notif' + (n.leido ? '' : ' nueva');
+        const msg = document.createElement('div');
+        msg.textContent = n.mensaje;
+        const fecha = document.createElement('small');
+        fecha.textContent = n.fecha;
+        fila.append(msg, fecha);
+        fila.addEventListener('click', async () => {
+          await marcar(n.id);
+          caja.hidden = true;
+          if (location.pathname === '/panel.php' && typeof botones !== 'undefined' && botones.length) {
+            abrirTab('ofertas');
+            location.hash = 'ofertas';
+          } else {
+            location.href = '/panel.php#ofertas';
+          }
+        });
+        items.appendChild(fila);
+      });
+    } catch (e) { /* si falla, lo intenta en el próximo ciclo */ }
+  }
+
+  btnCampana.addEventListener('click', e => { e.stopPropagation(); caja.hidden = !caja.hidden; });
+  document.addEventListener('click', e => { if (!e.target.closest('.campana')) caja.hidden = true; });
+  document.getElementById('leer-todas').addEventListener('click', () => marcar(0));
+
+  cargarNotif();
+  setInterval(cargarNotif, 15000);
+}

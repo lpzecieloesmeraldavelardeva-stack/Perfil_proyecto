@@ -28,8 +28,12 @@ if ($rol === 'deportista' && $_SERVER['REQUEST_METHOD'] === 'POST') {
            ->execute([(int)$_POST['id'], $uid]);
     } elseif ($accion === 'oferta_responder') {
         $nuevo = ($_POST['respuesta'] ?? '') === 'aceptar' ? 'aceptada' : 'rechazada';
-        $db->prepare("UPDATE ofertas_patrocinio SET estado=? WHERE id=? AND deportista_id=? AND estado='pendiente'")
-           ->execute([$nuevo, (int)$_POST['id'], $uid]);
+        $st = $db->prepare("UPDATE ofertas_patrocinio SET estado=? WHERE id=? AND deportista_id=? AND estado='pendiente' RETURNING id, patrocinador_id, monto");
+        $st->execute([$nuevo, (int)$_POST['id'], $uid]);
+        if ($o = $st->fetch()) {
+            $db->prepare("INSERT INTO notificaciones (usuario_id, oferta_id, mensaje) VALUES (?,?,?)")
+               ->execute([$o['patrocinador_id'], $o['id'], $_SESSION['usuario']['nombre'] . ($nuevo === 'aceptada' ? ' aceptó' : ' rechazó') . ' tu oferta de Bs ' . number_format((float)$o['monto'], 2)]);
+        }
     }
     header('Location: /panel.php#' . ($_POST['volver'] ?? 'perfil'));
     exit;

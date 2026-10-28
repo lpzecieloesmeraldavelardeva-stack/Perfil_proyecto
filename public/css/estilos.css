@@ -167,3 +167,24 @@ dialog h3 { color: var(--indigo-700); margin-bottom: .5rem; }
 dialog .fila { display: flex; gap: .6rem; margin-top: 1rem; }
 dialog .fila .btn { flex: 1; margin: 0; }
 @media (max-width: 640px) { .filtros { grid-template-columns: 1fr; } }
+
+/* Campanita de notificaciones */
+.campana { position: relative; }
+#btn-campana { background: none; border: none; font-size: 1.4rem; cursor: pointer; position: relative; color: white; padding: .2rem .4rem; transition: transform .2s; }
+#btn-campana:hover { transform: scale(1.15); }
+#btn-campana.suena { animation: sonar .8s ease 2; }
+@keyframes sonar { 0%,100% { transform: rotate(0); } 20% { transform: rotate(18deg); } 40% { transform: rotate(-16deg); } 60% { transform: rotate(10deg); } 80% { transform: rotate(-8deg); } }
+#badge { position: absolute; top: -4px; right: -6px; background: #ef4444; color: white; font-size: .7rem; font-weight: 700; min-width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; padding: 0 5px; }
+#badge[hidden] { display: none; }
+.caja-notif { position: absolute; right: 0; top: 2.8rem; width: min(360px, 92vw); background: white; color: var(--texto); border-radius: 20px; box-shadow: 0 20px 50px rgba(30,27,75,.4); overflow: hidden; animation: subir .25s ease; z-index: 50; }
+.caja-notif[hidden] { display: none; }
+.notif-cab { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .8rem 1rem; background: var(--indigo-100); font-weight: 700; color: var(--indigo-900); }
+.notif-cab button { background: none; border: none; color: var(--indigo-600); font-weight: 600; font-size: .8rem; cursor: pointer; }
+.notif-cab button:hover { text-decoration: underline; }
+#notif-items { max-height: 340px; overflow-y: auto; }
+.notif { padding: .8rem 1rem; border-bottom: 1px solid var(--indigo-50); cursor: pointer; transition: background .2s; font-size: .92rem; }
+.notif:hover { background: var(--indigo-50); }
+.notif.nueva { border-left: 4px solid var(--indigo-500); background: #f5f7ff; font-weight: 600; }
+.notif small { display: block; color: #6b7280; font-weight: 400; margin-top: .2rem; }
+.notif-vacia { padding: 1.5rem 1rem; text-align: center; color: var(--indigo-300); }
+.toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--indigo-700); color: white; padding: 1rem 1.4rem; border-radius: 16px; box-shadow: 0 12px 30px rgba(30,27,75,.4); z-index: 100; max-width: 320px; animation: subir .4s ease; }

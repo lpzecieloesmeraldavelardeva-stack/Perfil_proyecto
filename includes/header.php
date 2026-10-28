@@ -18,6 +18,13 @@ $usuario = $_SESSION['usuario'] ?? null;
   <ul>
     <li><a href="/">Inicio</a></li>
     <?php if ($usuario): ?>
+      <li class="campana">
+        <button id="btn-campana" type="button" aria-label="Notificaciones">🔔<span id="badge" hidden>0</span></button>
+        <div class="caja-notif" id="lista-notif" hidden>
+          <div class="notif-cab"><span>Notificaciones</span><button type="button" id="leer-todas">Marcar todas como leídas</button></div>
+          <div id="notif-items"></div>
+        </div>
+      </li>
       <li><a href="/panel.php">Mi panel</a></li>
       <li><a href="/logout.php" class="btn claro">Salir (<?= h($usuario['nombre']) ?>)</a></li>
     <?php else: ?>

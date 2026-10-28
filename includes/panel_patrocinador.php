@@ -18,8 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $st = $db->prepare("INSERT INTO ofertas_patrocinio (patrocinador_id, deportista_id, monto, condiciones) VALUES (?,?,?,?) RETURNING id");
             $st->execute([$uid, $dep, $monto, trim($_POST['condiciones'] ?? '')]);
             $ofertaId = $st->fetchColumn();
-            $db->prepare("INSERT INTO notificaciones (oferta_id, mensaje) VALUES (?,?)")
-               ->execute([$ofertaId, $empresa . ' te envió una oferta de Bs ' . number_format($monto, 2)]);
+            $db->prepare("INSERT INTO notificaciones (usuario_id, oferta_id, mensaje) VALUES (?,?,?)")
+               ->execute([$dep, $ofertaId, $empresa . ' te envió una oferta de Bs ' . number_format($monto, 2)]);
             $db->commit();
         }
     } elseif ($accion === 'oferta_retirar') {
