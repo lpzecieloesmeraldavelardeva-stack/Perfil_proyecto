@@ -23,3 +23,20 @@ export async function api<T>(ruta: string, opciones: { metodo?: string; cuerpo?:
   }
   return datos as T
 }
+
+// Subida de archivos (no lleva Content-Type: el navegador lo arma solo)
+export async function subirFoto(archivo: File): Promise<{ foto: string }> {
+  const datos = new FormData()
+  datos.append('foto', archivo)
+  const r = await fetch(BASE + '/perfil/foto', {
+    method: 'POST',
+    headers: { Accept: 'application/json', Authorization: `Bearer ${getToken()}` },
+    body: datos,
+  })
+  const json = await r.json().catch(() => ({}))
+  if (!r.ok) {
+    const errores = json.errors ? Object.values(json.errors).flat().join(' ') : ''
+    throw new Error(errores || json.message || 'No se pudo subir la foto.')
+  }
+  return json
+}

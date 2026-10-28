@@ -10,7 +10,7 @@ class Usuario extends Authenticatable
     use HasApiTokens;
 
     protected $table = 'usuarios';
-    protected $fillable = ['nombre', 'correo', 'contrasena', 'rol', 'estado'];
+    protected $fillable = ['nombre', 'correo', 'contrasena', 'rol', 'estado', 'foto'];
     protected $hidden = ['contrasena'];
 
     public function getAuthPassword()

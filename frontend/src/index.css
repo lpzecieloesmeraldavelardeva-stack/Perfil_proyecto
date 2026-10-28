@@ -1,41 +1,58 @@
 :root {
+  --indigo-50: #f5f6ff;
+  --indigo-100: #e0e7ff;
+  --indigo-300: #a5b4fc;
+  --indigo-500: #6366f1;
+  --indigo-600: #4f46e5;
+  --indigo-700: #4338ca;
+  --noche: #1e1b4b;
+  --lima: #c6f36b;
+  --gris: #6b7280;
+  --radio: 22px;
+  --sombra: 0 8px 30px rgba(67, 56, 202, .12);
+
   --bs-primary: #4f46e5;
   --bs-primary-rgb: 79, 70, 229;
   --bs-link-color: #4f46e5;
-  --bs-body-bg: #eef2ff;
+  --bs-body-bg: #f5f6ff;
   --bs-body-color: #1e1b4b;
+  --bs-body-font-family: 'Inter', system-ui, sans-serif;
 }
-.btn-primary { --bs-btn-bg: #4f46e5; --bs-btn-border-color: #4f46e5; --bs-btn-hover-bg: #4338ca; --bs-btn-hover-border-color: #4338ca; --bs-btn-active-bg: #3730a3; --bs-btn-active-border-color: #3730a3; border-radius: 999px; font-weight: 600; }
-.btn-outline-light { border-radius: 999px; }
-.navbar-indigo { background: #312e81; }
+h1, h2, h3, .display-font { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; letter-spacing: .5px; text-transform: uppercase; }
+
+/* Botones */
+.btn { border-radius: 999px; font-weight: 600; padding: .6rem 1.4rem; transition: transform .2s, box-shadow .2s, background .2s; }
+.btn:hover { transform: translateY(-2px); }
+.btn-primary { --bs-btn-bg: #4f46e5; --bs-btn-border-color: #4f46e5; --bs-btn-hover-bg: #4338ca; --bs-btn-hover-border-color: #4338ca; --bs-btn-active-bg: #3730a3; --bs-btn-active-border-color: #3730a3; box-shadow: 0 6px 18px rgba(79, 70, 229, .35); }
+.btn-lima { background: var(--lima); color: var(--noche); border: none; }
+.btn-lima:hover { background: #d7ff8a; color: var(--noche); }
+
+/* Tarjetas */
+.tarjeta { background: white; border-radius: var(--radio); box-shadow: var(--sombra); border: 0; }
+.tarjeta-oscura { background: var(--noche); color: white; border-radius: var(--radio); }
+
+/* Campos */
+.form-control, .form-select { background: #f3f4f8; border: 1px solid transparent; border-radius: 14px; padding: .75rem 1rem; }
+.form-control:focus, .form-select:focus { background: white; border-color: var(--indigo-500); box-shadow: 0 0 0 4px var(--indigo-100); }
+.form-label { font-weight: 600; font-size: .9rem; color: var(--noche); }
+
+/* Avatar */
+.avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.avatar-iniciales { display: inline-grid; place-items: center; background: linear-gradient(135deg, var(--indigo-500), var(--noche)); color: white; font-weight: 700; }
+
+/* Etiquetas */
+.etiqueta { display: inline-block; padding: .2rem .8rem; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--indigo-100); color: var(--indigo-700); }
+.etiqueta-lima { background: var(--lima); color: var(--noche); }
+
+/* Portada actual (se rehace en el paso 2) */
+.navbar-indigo { background: var(--noche); }
 .hero { background: linear-gradient(135deg, #1e1b4b, #312e81 60%, #4338ca); color: white; padding: 6rem 0 7rem; clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%); }
-.hero h1 { font-weight: 800; text-transform: uppercase; font-size: clamp(2.5rem, 8vw, 5rem); line-height: 1; }
-.hero h1 span { color: #c6f36b; display: block; }
-
-.titulo-grande { font-weight: 800; text-transform: uppercase; color: #1e1b4b; }
+.hero h1 { font-size: clamp(2.8rem, 9vw, 6rem); line-height: .95; }
+.hero h1 span { color: var(--lima); display: block; }
+.titulo-grande { color: var(--noche); }
 .disc-grid { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; }
 .disc-card { width: 260px; height: 320px; border-radius: 26px; color: white; padding: 1.5rem; display: flex; flex-direction: column; justify-content: flex-end; position: relative; background: linear-gradient(160deg, #6366f1, #312e81); transition: transform .3s, box-shadow .3s; text-align: left; }
-.disc-card:nth-child(even) { background: linear-gradient(160deg, #8b5cf6, #3730a3); }
 .disc-card:hover { transform: translateY(-12px); box-shadow: 0 18px 35px rgba(67, 56, 202, .4); }
-.disc-card .emoji { position: absolute; top: 1.2rem; left: 0; right: 0; text-align: center; font-size: 6rem; transition: transform .3s; }
-.disc-card:hover .emoji { transform: scale(1.2) rotate(-8deg); }
-.disc-card h3 { font-weight: 800; text-transform: uppercase; margin: 0; }
-.paso-card { background: white; border: 2px dashed #a5b4fc; border-radius: 24px; padding: 1.8rem; height: 100%; transition: transform .25s, border-color .25s; }
-.paso-card:hover { transform: translateY(-8px); border-color: #4f46e5; }
-.paso-card .n { font-size: 3.5rem; font-weight: 800; color: #6366f1; line-height: 1; }
-.btn-lima { background: #c6f36b; color: #1e1b4b; border-radius: 999px; font-weight: 700; border: none; }
-.btn-lima:hover { background: #d7ff8a; color: #1e1b4b; }
-
-.titulo-grande { font-weight: 800; text-transform: uppercase; color: #1e1b4b; }
-.disc-grid { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; }
-.disc-card { width: 260px; height: 320px; border-radius: 26px; color: white; padding: 1.5rem; display: flex; flex-direction: column; justify-content: flex-end; position: relative; background: linear-gradient(160deg, #6366f1, #312e81); transition: transform .3s, box-shadow .3s; text-align: left; }
-.disc-card:nth-child(even) { background: linear-gradient(160deg, #8b5cf6, #3730a3); }
-.disc-card:hover { transform: translateY(-12px); box-shadow: 0 18px 35px rgba(67, 56, 202, .4); }
-.disc-card .emoji { position: absolute; top: 1.2rem; left: 0; right: 0; text-align: center; font-size: 6rem; transition: transform .3s; }
-.disc-card:hover .emoji { transform: scale(1.2) rotate(-8deg); }
-.disc-card h3 { font-weight: 800; text-transform: uppercase; margin: 0; }
-.paso-card { background: white; border: 2px dashed #a5b4fc; border-radius: 24px; padding: 1.8rem; height: 100%; transition: transform .25s, border-color .25s; }
-.paso-card:hover { transform: translateY(-8px); border-color: #4f46e5; }
-.paso-card .n { font-size: 3.5rem; font-weight: 800; color: #6366f1; line-height: 1; }
-.btn-lima { background: #c6f36b; color: #1e1b4b; border-radius: 999px; font-weight: 700; border: none; }
-.btn-lima:hover { background: #d7ff8a; color: #1e1b4b; }
+.paso-card { background: white; border: 2px dashed var(--indigo-300); border-radius: 24px; padding: 1.8rem; height: 100%; transition: transform .25s, border-color .25s; }
+.paso-card:hover { transform: translateY(-8px); border-color: var(--indigo-600); }
+.paso-card .n { font-family: 'Anton', sans-serif; font-size: 3.5rem; color: var(--indigo-500); line-height: 1; }

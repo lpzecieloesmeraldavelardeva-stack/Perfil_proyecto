@@ -5,6 +5,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: true,
-    proxy: { '/api': { target: 'http://web:80', changeOrigin: true } },
+    proxy: {
+      '/api': { target: 'http://web:80', changeOrigin: true },
+      '/storage': { target: 'http://web:80', changeOrigin: true },
+    },
   },
 })

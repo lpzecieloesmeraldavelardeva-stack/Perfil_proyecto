@@ -84,6 +84,6 @@ class AuthController extends Controller
 
     private function datos(Usuario $u): array
     {
-        return ['id' => $u->id, 'nombre' => $u->nombre, 'correo' => $u->correo, 'rol' => $u->rol];
+        return ['id' => $u->id, 'nombre' => $u->nombre, 'correo' => $u->correo, 'rol' => $u->rol, 'foto' => $u->foto ? '/storage/' . $u->foto : null];
     }
 }
