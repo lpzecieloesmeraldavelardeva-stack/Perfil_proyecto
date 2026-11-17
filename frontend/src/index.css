@@ -31,7 +31,7 @@ h1, h2, h3, .display-font { font-family: 'Anton', 'Impact', sans-serif; font-wei
 .tarjeta { background: white; border-radius: var(--radio); box-shadow: var(--sombra); border: 0; }
 .tarjeta-oscura { background: var(--noche); color: white; border-radius: var(--radio); }
 
-/* Campos */
+/* Campos (estilo gris redondeado) */
 .form-control, .form-select { background: #f3f4f8; border: 1px solid transparent; border-radius: 14px; padding: .75rem 1rem; }
 .form-control:focus, .form-select:focus { background: white; border-color: var(--indigo-500); box-shadow: 0 0 0 4px var(--indigo-100); }
 .form-label { font-weight: 600; font-size: .9rem; color: var(--noche); }
@@ -40,7 +40,7 @@ h1, h2, h3, .display-font { font-family: 'Anton', 'Impact', sans-serif; font-wei
 .avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 .avatar-iniciales { display: inline-grid; place-items: center; background: linear-gradient(135deg, var(--indigo-500), var(--noche)); color: white; font-weight: 700; }
 
-/* Etiquetas */
+/* Insignias */
 .etiqueta { display: inline-block; padding: .2rem .8rem; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--indigo-100); color: var(--indigo-700); }
 .etiqueta-lima { background: var(--lima); color: var(--noche); }
 

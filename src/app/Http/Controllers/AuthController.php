@@ -19,7 +19,7 @@ class AuthController extends Controller
             'disciplina_id' => 'required_if:rol,deportista|nullable|exists:disciplinas,id',
             'departamento'  => 'nullable|string|max:50',
             'categoria'     => 'nullable|string|max:50',
-            'empresa'       => 'required_if:rol,patrocinador|nullable|string|max:150',
+            'empresa'       => 'nullable|string|max:150',
             'actividad'     => 'nullable|string|max:150',
         ]);
 
@@ -44,7 +44,7 @@ class AuthController extends Controller
             } else {
                 DB::table('patrocinadores')->insert([
                     'usuario_id' => $u->id,
-                    'empresa'    => trim($d['empresa']),
+                    'empresa'    => trim($d['empresa'] ?? $d['nombre']),
                     'actividad'  => $d['actividad'] ?? null,
                 ]);
             }

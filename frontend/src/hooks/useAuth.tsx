@@ -15,6 +15,7 @@ interface Ctx {
   entrar: (correo: string, contrasena: string) => Promise<void>
   registrar: (datos: Record<string, unknown>) => Promise<void>
   salir: () => Promise<void>
+  actualizarFoto: (foto: string | null) => void
 }
 
 const AuthContext = createContext<Ctx | null>(null)
@@ -47,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try { await api('/logout', { metodo: 'POST' }) } catch { /* si el token ya venció, igual salimos */ }
       setToken(null); setUsuario(null)
     },
+    actualizarFoto: foto => setUsuario(u => (u ? { ...u, foto } : u)),
   }
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>
 }
