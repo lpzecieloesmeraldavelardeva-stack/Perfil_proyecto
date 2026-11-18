@@ -1,95 +1,139 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import type { ChartConfiguration } from 'chart.js'
 import { api } from '../services/api'
+import Avatar from './Avatar'
+import Movimientos from './Movimientos'
+import TarjetaGrafico from './TarjetaGrafico'
+import '../styles/admin.css'
 
 interface Resumen {
-  usuarios: number; deportistas: number; patrocinadores: number; administradores: number; bloqueados: number
+  usuarios: number; deportistas: number; patrocinadores: number; bloqueados: number
   solicitudes: { abiertas: number; total: number }
   ofertas: { pendientes: number; aceptadas: number; rechazadas: number; monto_aceptado: number }
   meses: { mes: string; total: number }[]
-  recientes: { id: number; nombre: string; rol: string; created_at: string }[]
+}
+interface Actividad {
+  totales: { accesos_hoy: number; usuarios_hoy: number; publicaciones: number; comentarios: number; donado: number }
+  accesos: { dia: string; total: number; usuarios: number }[]
+  donaciones: { mes: string; total: number }[]
+  solicitudes_por_estado: { estado: string; total: number }[]
+  solicitudes_por_disciplina: { nombre: string; total: number }[]
+  mas_activos: { id: number; nombre: string; rol: string; foto: string | null; accesos: number; publicaciones: number; comentarios: number; donaciones: number; puntos: number }[]
 }
 
+const MARINO = '#15336B', CORAL = '#E8573A', MOSTAZA = '#F2A31F', AZUL = '#1D4086', VERDE = '#2FB344', ROJO = '#D63939'
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
-const PERMISOS: [string, string][] = [
-  ['bi-people', 'Usuarios: buscar, filtrar, bloquear, reactivar y eliminar cuentas.'],
-  ['bi-trophy', 'Disciplinas: crear nuevas y activarlas o desactivarlas.'],
-  ['bi-shield-lock', 'Seguridad: un usuario bloqueado pierde su sesión al instante.'],
-  ['bi-graph-up', 'Estadísticas: ver la actividad real de la plataforma.'],
-]
+const mesCorto = (m: string) => MESES[Number(m.slice(5)) - 1]
+const sinLeyenda = { legend: { display: false } }
 
-export default function AdminResumen() {
-  const [r, setR] = useState<Resumen | null>(null)
-  const [error, setError] = useState('')
+function Cuerpo({ r, a }: { r: Resumen; a: Actividad }) {
+  const accesos = useMemo(() => ({
+    type: 'line',
+    data: {
+      labels: a.accesos.map(x => x.dia.slice(8) + '/' + x.dia.slice(5, 7)),
+      datasets: [
+        { label: 'Inicios de sesión', data: a.accesos.map(x => x.total), borderColor: CORAL, backgroundColor: 'rgba(232,87,58,.12)', fill: true, tension: .35 },
+        { label: 'Usuarios distintos', data: a.accesos.map(x => x.usuarios), borderColor: MARINO, tension: .35 },
+      ],
+    },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  }) as ChartConfiguration, [a])
 
-  useEffect(() => {
-    api<Resumen>('/admin/resumen').then(setR).catch(e => setError(e instanceof Error ? e.message : 'No se pudo cargar.'))
-  }, [])
+  const disciplinas = useMemo(() => ({
+    type: 'doughnut',
+    data: {
+      labels: a.solicitudes_por_disciplina.map(x => x.nombre),
+      datasets: [{ data: a.solicitudes_por_disciplina.map(x => x.total), backgroundColor: [CORAL, MARINO, MOSTAZA, AZUL, VERDE] }],
+    },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } },
+  }) as ChartConfiguration, [a])
 
-  if (error) return <div className="alert alert-danger">{error}</div>
-  if (!r) return <p className="text-secondary">Cargando estadísticas...</p>
+  const estados = useMemo(() => ({
+    type: 'bar',
+    data: {
+      labels: a.solicitudes_por_estado.map(x => x.estado),
+      datasets: [{ data: a.solicitudes_por_estado.map(x => x.total), backgroundColor: [VERDE, MOSTAZA, ROJO, AZUL] }],
+    },
+    options: { maintainAspectRatio: false, plugins: sinLeyenda, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  }) as ChartConfiguration, [a])
 
-  const tarjetas: [string, string, string | number][] = [
+  const registros = useMemo(() => ({
+    type: 'line',
+    data: { labels: r.meses.map(m => mesCorto(m.mes)), datasets: [{ data: r.meses.map(m => m.total), borderColor: MARINO, backgroundColor: 'rgba(21,51,107,.10)', fill: true, tension: .35 }] },
+    options: { maintainAspectRatio: false, plugins: sinLeyenda, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  }) as ChartConfiguration, [r])
+
+  const donaciones = useMemo(() => ({
+    type: 'bar',
+    data: { labels: a.donaciones.map(m => mesCorto(m.mes)), datasets: [{ data: a.donaciones.map(m => m.total), backgroundColor: MOSTAZA, borderRadius: 6 }] },
+    options: { maintainAspectRatio: false, plugins: sinLeyenda, scales: { y: { beginAtZero: true } } },
+  }) as ChartConfiguration, [a])
+
+  const kpis: [string, string, string | number][] = [
     ['bi-people', 'Usuarios', r.usuarios],
     ['bi-person-arms-up', 'Deportistas', r.deportistas],
     ['bi-building', 'Patrocinadores', r.patrocinadores],
-    ['bi-slash-circle', 'Bloqueados', r.bloqueados],
+    ['bi-box-arrow-in-right', 'Accesos hoy', a.totales.accesos_hoy],
     ['bi-megaphone', 'Solicitudes abiertas', r.solicitudes.abiertas],
-    ['bi-hourglass-split', 'Ofertas pendientes', r.ofertas.pendientes],
-    ['bi-check2-circle', 'Ofertas aceptadas', r.ofertas.aceptadas],
-    ['bi-cash-coin', 'Bs aceptados', r.ofertas.monto_aceptado.toLocaleString('es-BO')],
+    ['bi-cash-coin', 'Donado (Bs)', a.totales.donado.toLocaleString('es-BO')],
   ]
-  const max = Math.max(1, ...r.meses.map(m => m.total))
 
   return (
     <>
-      <div className="stats-grid mb-4">
-        {tarjetas.map(([ico, titulo, valor]) => (
-          <div className="stat-card" key={titulo}>
-            <div className="ico"><i className={'bi ' + ico} /></div>
-            <small>{titulo}</small>
-            <b>{valor}</b>
-          </div>
-        ))}
+      <div className="kpi-grid mb-4">
+        {kpis.map(([ico, t, v]) => <div className="kpi" key={t}><i className={'bi ' + ico} /><small>{t}</small><b>{v}</b></div>)}
+      </div>
+
+      <div className="row g-4 mb-4">
+        <div className="col-lg-8"><TarjetaGrafico id="grafico-accesos" titulo="Inicios de sesión" subtitulo="Últimos 14 días" config={accesos} /></div>
+        <div className="col-lg-4"><TarjetaGrafico id="grafico-disciplinas" titulo="Solicitudes por disciplina" config={disciplinas} /></div>
+      </div>
+      <div className="row g-4 mb-4">
+        <div className="col-lg-4"><TarjetaGrafico id="grafico-estados" titulo="Estado de las solicitudes" config={estados} /></div>
+        <div className="col-lg-4"><TarjetaGrafico id="grafico-usuarios" titulo="Registros por mes" config={registros} /></div>
+        <div className="col-lg-4"><TarjetaGrafico id="grafico-donaciones" titulo="Donaciones por mes (Bs)" config={donaciones} /></div>
       </div>
 
       <div className="row g-4">
-        <div className="col-lg-7">
-          <div className="panel h-100">
-            <h3>Registros por mes</h3>
-            <div className="barras">
-              {r.meses.map(m => (
-                <div className="barra" key={m.mes}>
-                  <b>{m.total}</b>
-                  <span style={{ height: Math.max(4, (m.total / max) * 80) + '%' }} />
-                  <small>{MESES[Number(m.mes.slice(5)) - 1]}</small>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="col-lg-5">
-          <div className="panel h-100">
-            <h3>Últimos registrados</h3>
-            <ul className="permisos-lista">
-              {r.recientes.map(u => (
+        <div className="col-lg-6">
+          <div className="tarjeta-admin h-100">
+            <div className="tarjeta-cab"><h3>Usuarios más activos</h3><small>Accesos, publicaciones, comentarios y donaciones</small></div>
+            <ul className="ranking">
+              {a.mas_activos.length === 0 && <li className="text-secondary">Aún no hay actividad.</li>}
+              {a.mas_activos.map((u, i) => (
                 <li key={u.id}>
-                  <b className="flex-grow-1">{u.nombre}</b>
-                  <span className="etiqueta">{u.rol}</span>
-                  <small className="text-secondary">{new Date(u.created_at).toLocaleDateString('es-BO')}</small>
+                  <span className="pos">{i + 1}</span>
+                  <Avatar nombre={u.nombre} foto={u.foto} tamano={36} />
+                  <div className="datos"><b>{u.nombre}</b><br /><small>{u.rol} · {u.accesos} accesos · {u.publicaciones} pub. · {u.comentarios} com.</small></div>
+                  <span className="puntos">{u.puntos} pts</span>
                 </li>
               ))}
             </ul>
           </div>
         </div>
-        <div className="col-12">
-          <div className="panel">
-            <h3>Qué puedes controlar</h3>
-            <ul className="permisos-lista">
-              {PERMISOS.map(([ico, texto]) => <li key={texto}><i className={'bi ' + ico} />{texto}</li>)}
-            </ul>
+        <div className="col-lg-6">
+          <div className="tarjeta-admin h-100">
+            <div className="tarjeta-cab"><h3>Últimos movimientos</h3></div>
+            <div style={{ padding: '0 1.1rem 1rem' }}><Movimientos limite={8} /></div>
           </div>
         </div>
       </div>
     </>
   )
+}
+
+export default function AdminResumen() {
+  const [r, setR] = useState<Resumen | null>(null)
+  const [a, setA] = useState<Actividad | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    Promise.all([api<Resumen>('/admin/resumen'), api<Actividad>('/admin/actividad')])
+      .then(([x, y]) => { setR(x); setA(y) })
+      .catch(e => setError(e instanceof Error ? e.message : 'No se pudo cargar.'))
+  }, [])
+
+  if (error) return <div className="alert alert-danger">{error}</div>
+  if (!r || !a) return <p className="text-secondary">Cargando estadísticas...</p>
+  return <Cuerpo r={r} a={a} />
 }

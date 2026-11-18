@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import type { Rol } from '../types/usuarios'
 import Avatar from './Avatar'
 import Inicio from './Inicio'
+import Movimientos from './Movimientos'
 import MiPerfil from './MiPerfil'
 import Logros from './Logros'
 import MisSolicitudes from './MisSolicitudes'
@@ -14,14 +15,14 @@ import AdminDisciplinas from './AdminDisciplinas'
 
 const MENU: Record<Rol, [string, string][]> = {
   deportista: [
-    ['bi-house', 'Inicio'], ['bi-person-vcard', 'Mi perfil'], ['bi-megaphone', 'Mis solicitudes'],
+    ['bi-house', 'Inicio'], ['bi-clock-history', 'Movimientos'], ['bi-person-vcard', 'Mi perfil'], ['bi-megaphone', 'Mis solicitudes'],
     ['bi-envelope-open', 'Ofertas recibidas'], ['bi-award', 'Logros'],
   ],
   patrocinador: [
-    ['bi-house', 'Inicio'], ['bi-people', 'Deportistas'], ['bi-heart', 'Mis donaciones'], ['bi-newspaper', 'Publicaciones'],
+    ['bi-house', 'Inicio'], ['bi-clock-history', 'Movimientos'], ['bi-people', 'Deportistas'], ['bi-heart', 'Mis donaciones'], ['bi-newspaper', 'Publicaciones'],
   ],
   administrador: [
-    ['bi-house', 'Inicio'], ['bi-bar-chart-line', 'Estadísticas'], ['bi-people', 'Usuarios'],
+    ['bi-house', 'Inicio'], ['bi-clock-history', 'Movimientos'], ['bi-bar-chart-line', 'Estadísticas'], ['bi-people', 'Usuarios'],
     ['bi-trophy', 'Disciplinas'], ['bi-file-earmark-bar-graph', 'Reportes'],
   ],
 }
@@ -34,6 +35,7 @@ const SUBTITULO: Record<Rol, string> = {
 
 function contenido(rol: Rol, seccion: string): ReactNode {
   if (seccion === 'Inicio') return <Inicio rol={rol} />
+  if (seccion === 'Movimientos') return <Movimientos />
   if (rol === 'deportista') {
     if (seccion === 'Mi perfil') return <MiPerfil />
     if (seccion === 'Logros') return <Logros />
