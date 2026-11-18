@@ -66,7 +66,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Correo o contraseña incorrectos.'], 422);
         }
         return response()->json([
-            'token'   => $u->createToken('auth')->plainTextToken,
+            'token'   => $this->registrarAcceso($u, $r),
             'usuario' => $this->datos($u),
         ]);
     }
@@ -80,6 +80,12 @@ class AuthController extends Controller
     {
         $r->user()->currentAccessToken()->delete();
         return response()->json(['message' => 'Sesión cerrada.']);
+    }
+
+    private function registrarAcceso(Usuario $u, Request $r): string
+    {
+        \Illuminate\Support\Facades\DB::table('accesos')->insert(['usuario_id' => $u->id, 'ip' => $r->ip()]);
+        return $u->createToken('auth')->plainTextToken;
     }
 
     private function datos(Usuario $u): array

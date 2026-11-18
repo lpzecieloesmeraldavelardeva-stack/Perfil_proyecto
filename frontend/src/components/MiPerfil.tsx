@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, Button } from 'react-bootstrap'
-import { api, subirFoto } from '../services/api'
+import { api } from '../services/api'
 import { useAuth } from '../hooks/useAuth'
 import Avatar from './Avatar'
 import Campo from './Campo'
 import Medallero from './Medallero'
+import Publicar from './Publicar'
+import Muro from './Muro'
 
 const DEPARTAMENTOS = ['La Paz', 'Cochabamba', 'Santa Cruz', 'Oruro', 'Potosí', 'Chuquisaca', 'Tarija', 'Beni', 'Pando']
 const CATEGORIAS = ['Infantil', 'Juvenil', 'Adulto', 'Máster']
-const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp']
 
 interface PerfilApi {
   departamento: string | null; categoria: string | null; trayectoria: string | null
@@ -22,48 +23,16 @@ const claseMedalla = (m: string | null) =>
   m === 'Oro' ? 'oro' : m === 'Plata' ? 'plata' : m === 'Bronce' ? 'bronce' : 'otra'
 
 export default function MiPerfil() {
-  const { usuario, actualizarFoto } = useAuth()
-  const [datos, setDatos] = useState<Datos>(VACIO)         // lo guardado
-  const [borrador, setBorrador] = useState<Datos>(VACIO)   // lo que se está editando
+  const { usuario } = useAuth()
+  const [datos, setDatos] = useState<Datos>(VACIO)
+  const [borrador, setBorrador] = useState<Datos>(VACIO)
   const [editando, setEditando] = useState(false)
   const [disciplinas, setDisciplinas] = useState<string[]>([])
   const [logros, setLogros] = useState<Logro[]>([])
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
+  const [refrescar, setRefrescar] = useState(0)
   const [msg, setMsg] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null)
-
-  // --- Foto de perfil ---
-  const [vistaPrevia, setVistaPrevia] = useState<string | null>(null)
-  const [subiendoFoto, setSubiendoFoto] = useState(false)
-  const inputFoto = useRef<HTMLInputElement>(null)
-
-  async function cambiarFoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const archivo = e.target.files?.[0]
-    e.target.value = '' // permite elegir la misma imagen otra vez
-    if (!archivo) return
-
-    if (!TIPOS_FOTO.includes(archivo.type)) {
-      setMsg({ tipo: 'danger', texto: 'La foto debe ser JPG, PNG o WEBP.' }); return
-    }
-    if (archivo.size > 2 * 1024 * 1024) {
-      setMsg({ tipo: 'danger', texto: 'La foto no puede pesar más de 2 MB.' }); return
-    }
-
-    const url = URL.createObjectURL(archivo)
-    setVistaPrevia(url) // se ve al instante mientras sube
-    setSubiendoFoto(true); setMsg(null)
-    try {
-      const r = await subirFoto(archivo)
-      actualizarFoto(r.foto) // actualiza Navbar, barra lateral y este perfil
-      setMsg({ tipo: 'success', texto: 'Foto actualizada.' })
-    } catch (err) {
-      setMsg({ tipo: 'danger', texto: err instanceof Error ? err.message : 'No se pudo subir la foto.' })
-    } finally {
-      setVistaPrevia(null)
-      URL.revokeObjectURL(url)
-      setSubiendoFoto(false)
-    }
-  }
 
   useEffect(() => {
     Promise.all([api<PerfilApi>('/perfil'), api<Logro[]>('/logros')])
@@ -106,32 +75,7 @@ export default function MiPerfil() {
       <div className="row g-4">
         <div className="col-lg-4">
           <aside className="tarjeta-perfil">
-            <div style={{ position: 'relative', width: 'fit-content', margin: '0 auto' }}>
-              <div
-                className="anillo"
-                style={{ cursor: 'pointer', opacity: subiendoFoto ? 0.6 : 1 }}
-                onClick={() => inputFoto.current?.click()}
-                title="Cambiar foto"
-              >
-                <Avatar nombre={usuario.nombre} foto={vistaPrevia ?? usuario.foto} tamano={110} />
-              </div>
-              <button
-                type="button"
-                aria-label="Cambiar foto de perfil"
-                disabled={subiendoFoto}
-                onClick={() => inputFoto.current?.click()}
-                style={{
-                  position: 'absolute', right: 0, bottom: 0, width: 34, height: 34,
-                  borderRadius: '50%', background: '#c5f04a', color: '#1e1b4b',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  border: '2px solid #fff', padding: 0,
-                }}
-              >
-                <i className={subiendoFoto ? 'bi bi-hourglass-split' : 'bi bi-camera-fill'} />
-              </button>
-              <input ref={inputFoto} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={cambiarFoto} />
-            </div>
-
+            <div className="anillo"><Avatar nombre={usuario.nombre} foto={usuario.foto} tamano={110} /></div>
             <h2>{usuario.nombre}</h2>
             <span className="correo">{usuario.correo}</span>
             <div className="chips justify-content-center mt-3">
@@ -171,7 +115,7 @@ export default function MiPerfil() {
             </div>
           </div>
 
-          <div className="panel">
+          <div className="panel mb-4">
             <h3>Mis logros</h3>
             {logros.length === 0 ? (
               <p className="text-secondary mb-0">Aún no tienes logros. Agrégalos en la sección Logros.</p>
@@ -189,6 +133,11 @@ export default function MiPerfil() {
               </ul>
             )}
           </div>
+
+          <h3 className="titulo-sub">Mis publicaciones</h3>
+          <Publicar onPublicado={() => setRefrescar(n => n + 1)} />
+          <Muro deportistaId={usuario.id} refrescar={refrescar}
+            vacio="Aún no has publicado nada. ¡Cuenta qué necesitas!" />
         </div>
       </div>
     </>

@@ -228,3 +228,38 @@ body { background: var(--fondo); color: var(--texto); }
   font-size: .9rem; margin: 0;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+/* ---------- Publicaciones (red social) ---------- */
+.titulo-sub { font-size: 1.25rem; font-weight: 800; margin-bottom: 1rem; color: var(--indigo-900); text-shadow: none; }
+
+.publicar, .post {
+  background: #fff; border-radius: var(--radio); box-shadow: var(--sombra);
+  padding: 1.25rem; margin-bottom: 1.25rem;
+}
+.publicar .fila-pub { display: flex; gap: .9rem; align-items: flex-start; }
+.publicar .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; margin-top: .9rem; }
+.publicar .btn-foto {
+  display: inline-flex; align-items: center; gap: .4rem; cursor: pointer;
+  background: var(--campo); color: var(--indigo-600); font-weight: 600;
+  padding: .5rem 1rem; border-radius: 999px;
+}
+.publicar .extra { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .9rem; }
+.vista-previa { position: relative; margin-top: .9rem; }
+.vista-previa img { width: 100%; max-height: 320px; object-fit: cover; border-radius: 16px; }
+.vista-previa button {
+  position: absolute; top: .6rem; right: .6rem; width: 34px; height: 34px;
+  border: 0; border-radius: 50%; background: rgba(30, 27, 75, .75); color: #fff;
+}
+
+.post-cab { display: flex; align-items: center; gap: .75rem; margin-bottom: .8rem; }
+.post-cab b { display: block; line-height: 1.2; }
+.post-cab small { color: var(--suave); }
+.post .texto { white-space: pre-line; margin-bottom: .8rem; }
+.post-img { width: 100%; max-height: 460px; object-fit: cover; border-radius: 18px; margin-bottom: .8rem; }
+
+.meta-bloque { background: var(--campo); border-radius: 16px; padding: .9rem 1rem; }
+.barra-meta { height: 10px; border-radius: 999px; background: #dcdcf0; overflow: hidden; margin: .6rem 0; }
+.barra-meta span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--indigo-500), var(--indigo-600)); }
+
+@media (max-width: 560px) {
+  .publicar .extra { grid-template-columns: 1fr; }
+}

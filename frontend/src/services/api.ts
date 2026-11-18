@@ -40,3 +40,18 @@ export async function subirFoto(archivo: File): Promise<{ foto: string }> {
   }
   return json
 }
+
+// Envío de formularios con archivos (publicaciones con foto)
+export async function enviarForm<T>(ruta: string, datos: FormData): Promise<T> {
+  const r = await fetch(BASE + ruta, {
+    method: 'POST',
+    headers: { Accept: 'application/json', Authorization: `Bearer ${getToken()}` },
+    body: datos,
+  })
+  const json = await r.json().catch(() => ({}))
+  if (!r.ok) {
+    const errores = json.errors ? Object.values(json.errors).flat().join(' ') : ''
+    throw new Error(errores || json.message || 'Ocurrió un error.')
+  }
+  return json as T
+}

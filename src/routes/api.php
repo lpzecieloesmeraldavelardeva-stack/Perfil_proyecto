@@ -41,3 +41,40 @@ Route::get('/estadisticas', fn () => [
     'ofertas'      => DB::table('ofertas_patrocinio')->count(),
     'solicitudes'  => DB::table('solicitudes_apoyo')->where('estado', 'abierta')->count(),
 ]);
+
+Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
+    Route::get('/resumen', [\App\Http\Controllers\AdminController::class, 'resumen']);
+    Route::get('/usuarios', [\App\Http\Controllers\AdminController::class, 'usuarios']);
+    Route::patch('/usuarios/{id}/estado', [\App\Http\Controllers\AdminController::class, 'cambiarEstado']);
+    Route::delete('/usuarios/{id}', [\App\Http\Controllers\AdminController::class, 'eliminarUsuario']);
+    Route::get('/disciplinas', [\App\Http\Controllers\AdminController::class, 'disciplinas']);
+    Route::post('/disciplinas', [\App\Http\Controllers\AdminController::class, 'crearDisciplina']);
+    Route::patch('/disciplinas/{id}', [\App\Http\Controllers\AdminController::class, 'actualizarDisciplina']);
+});
+
+Route::get('/publicaciones', [\App\Http\Controllers\PublicacionController::class, 'index']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/publicaciones', [\App\Http\Controllers\PublicacionController::class, 'crear']);
+    Route::delete('/publicaciones/{id}', [\App\Http\Controllers\PublicacionController::class, 'eliminar']);
+});
+
+Route::get('/publicaciones/{id}/comentarios', [\App\Http\Controllers\PublicacionController::class, 'comentarios']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/publicaciones/{id}/like', [\App\Http\Controllers\PublicacionController::class, 'alternarLike']);
+    Route::post('/publicaciones/{id}/comentarios', [\App\Http\Controllers\PublicacionController::class, 'comentar']);
+    Route::delete('/comentarios/{id}', [\App\Http\Controllers\PublicacionController::class, 'eliminarComentario']);
+});
+
+Route::post('/newsletter', function (\Illuminate\Http\Request $r) {
+    $d = $r->validate(['correo' => 'required|email|max:150']);
+    \Illuminate\Support\Facades\DB::table('suscriptores')->updateOrInsert(
+        ['correo' => strtolower(trim($d['correo']))],
+        ['created_at' => now(), 'updated_at' => now()]
+    );
+    return response()->json(['message' => '¡Gracias por suscribirte!'], 201);
+})->middleware('throttle:5,1');
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/admin/actividad', [\App\Http\Controllers\ActividadController::class, 'admin']);
+    Route::get('/movimientos', [\App\Http\Controllers\ActividadController::class, 'movimientos']);
+});

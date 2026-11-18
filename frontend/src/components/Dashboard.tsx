@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { api } from '../services/api'
 import { useAuth } from '../hooks/useAuth'
 import type { Rol } from '../types/usuarios'
 import Avatar from './Avatar'
+import Inicio from './Inicio'
 import MiPerfil from './MiPerfil'
 import Logros from './Logros'
 import MisSolicitudes from './MisSolicitudes'
 import OfertasRecibidas from './OfertasRecibidas'
-
-interface Stats { deportistas: number; patrocinadores: number; ofertas: number; solicitudes: number }
+import AdminResumen from './AdminResumen'
+import AdminUsuarios from './AdminUsuarios'
+import AdminDisciplinas from './AdminDisciplinas'
 
 const MENU: Record<Rol, [string, string][]> = {
   deportista: [
@@ -20,57 +21,55 @@ const MENU: Record<Rol, [string, string][]> = {
     ['bi-house', 'Inicio'], ['bi-people', 'Deportistas'], ['bi-heart', 'Mis donaciones'], ['bi-newspaper', 'Publicaciones'],
   ],
   administrador: [
-    ['bi-house', 'Inicio'], ['bi-people', 'Usuarios'], ['bi-trophy', 'Disciplinas'], ['bi-file-earmark-bar-graph', 'Reportes'],
+    ['bi-house', 'Inicio'], ['bi-bar-chart-line', 'Estadísticas'], ['bi-people', 'Usuarios'],
+    ['bi-trophy', 'Disciplinas'], ['bi-file-earmark-bar-graph', 'Reportes'],
   ],
 }
 
 const SUBTITULO: Record<Rol, string> = {
-  deportista: 'Aquí estarán tu perfil, tus logros y tus solicitudes de apoyo.',
-  patrocinador: 'Aquí verás a los deportistas que puedes apoyar.',
-  administrador: 'Aquí gestionarás disciplinas, usuarios y reportes.',
+  deportista: 'Comparte tu camino, pide el apoyo que necesitas y mira lo que publica la comunidad.',
+  patrocinador: 'Descubre a los deportistas, dona o ayuda a que sus publicaciones lleguen a más gente.',
+  administrador: 'Supervisa las publicaciones y gestiona usuarios y disciplinas.',
 }
 
-const PASOS: Record<Rol, string[]> = {
-  deportista: ['Completa tu perfil con tu historia y objetivos', 'Agrega tus logros y competencias', 'Publica una solicitud de apoyo'],
-  patrocinador: ['Explora los deportistas de cada disciplina', 'Revisa sus solicitudes de apoyo', 'Haz una donación o difunde su publicación'],
-  administrador: ['Revisa los usuarios registrados', 'Administra las disciplinas', 'Genera reportes de actividad'],
-}
-
-const SALUDO: Record<Rol, string> = {
-  deportista: 'Deportista',
-  patrocinador: 'Patrocinador',
-  administrador: 'Administrador',
+function contenido(rol: Rol, seccion: string): ReactNode {
+  if (seccion === 'Inicio') return <Inicio rol={rol} />
+  if (rol === 'deportista') {
+    if (seccion === 'Mi perfil') return <MiPerfil />
+    if (seccion === 'Logros') return <Logros />
+    if (seccion === 'Mis solicitudes') return <MisSolicitudes />
+    if (seccion === 'Ofertas recibidas') return <OfertasRecibidas />
+  }
+  if (rol === 'administrador') {
+    if (seccion === 'Estadísticas') return <AdminResumen />
+    if (seccion === 'Usuarios') return <AdminUsuarios />
+    if (seccion === 'Disciplinas') return <AdminDisciplinas />
+  }
+  return (
+    <div className="panel vacio">
+      <i className="bi bi-hourglass-split" />
+      <h3 className="mt-3">{seccion}</h3>
+      <p className="text-secondary mb-0">Esta sección estará disponible pronto.</p>
+    </div>
+  )
 }
 
 export default function Dashboard() {
   const { usuario, cargando, salir } = useAuth()
   const navigate = useNavigate()
   const [seccion, setSeccion] = useState('Inicio')
-  const [stats, setStats] = useState<Stats>({ deportistas: 0, patrocinadores: 0, ofertas: 0, solicitudes: 0 })
-
-  useEffect(() => {
-    api<Partial<Stats>>('/estadisticas').then(r => setStats(s => ({ ...s, ...r }))).catch(() => {})
-  }, [])
 
   if (cargando) return <p className="text-center my-5">Cargando...</p>
   if (!usuario) return <Navigate to="/" replace />
 
-  const menu = MENU[usuario.rol]
   const primerNombre = usuario.nombre.split(' ')[0]
-
-  const TARJETAS: [string, string, number][] = [
-    ['bi-person-arms-up', 'Deportistas', stats.deportistas],
-    ['bi-heart', 'Patrocinadores', stats.patrocinadores],
-    ['bi-megaphone', 'Solicitudes abiertas', stats.solicitudes],
-    ['bi-envelope-open', 'Ofertas enviadas', stats.ofertas],
-  ]
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="marca"><i className="bi bi-trophy-fill me-2" />Apoyo Deportivo</div>
 
-        {menu.map(([ico, nombre]) => (
+        {MENU[usuario.rol].map(([ico, nombre]) => (
           <button key={nombre} type="button"
             className={'item' + (seccion === nombre ? ' activo' : '')}
             onClick={() => setSeccion(nombre)}>
@@ -91,45 +90,9 @@ export default function Dashboard() {
       </aside>
 
       <main className="contenido">
-        <h1 className="titulo-panel">¡Hola {SALUDO[usuario.rol]}, {primerNombre}!</h1>
+        <h1 className="titulo-panel">¡Hola, {primerNombre}!</h1>
         <p className="text-secondary mb-4">{SUBTITULO[usuario.rol]}</p>
-
-        {seccion === 'Inicio' ? (
-          <>
-            <div className="stats-grid mb-4">
-              {TARJETAS.map(([ico, titulo, valor]) => (
-                <div className="stat-card" key={titulo}>
-                  <div className="ico"><i className={'bi ' + ico} /></div>
-                  <small>{titulo}</small>
-                  <b>{valor}</b>
-                </div>
-              ))}
-            </div>
-
-            <div className="panel">
-              <h3>Primeros pasos</h3>
-              <ol className="pasos-lista">
-                {PASOS[usuario.rol].map((p, i) => (
-                  <li key={p}><span className="num">{i + 1}</span>{p}</li>
-                ))}
-              </ol>
-            </div>
-          </>
-        ) : seccion === 'Mi perfil' && usuario.rol === 'deportista' ? (
-          <MiPerfil />
-        ) : seccion === 'Mis solicitudes' && usuario.rol === 'deportista' ? (
-          <MisSolicitudes />
-        ) : seccion === 'Ofertas recibidas' && usuario.rol === 'deportista' ? (
-          <OfertasRecibidas />
-        ) : seccion === 'Logros' && usuario.rol === 'deportista' ? (
-          <Logros />
-        ) : (
-          <div className="panel vacio">
-            <i className="bi bi-hourglass-split" />
-            <h3 className="mt-3">{seccion}</h3>
-            <p className="text-secondary mb-0">Esta sección estará disponible pronto.</p>
-          </div>
-        )}
+        {contenido(usuario.rol, seccion)}
       </main>
     </div>
   )
