@@ -4,6 +4,8 @@ import { useAuth } from '../hooks/useAuth'
 import { bs, hace } from '../utils/formato'
 import Avatar from './Avatar'
 import Comentarios from './Comentarios'
+import DonarModal from './DonarModal'
+import ToastExito from './ToastExito'
 import type { Publicacion } from '../types/publicaciones'
 
 interface Props { p: Publicacion; onEliminar?: (id: number) => void; acciones?: ReactNode }
@@ -16,8 +18,12 @@ export default function PostCard({ p, onEliminar, acciones }: Props) {
   const [verComs, setVerComs] = useState(false)
   const [menu, setMenu] = useState(false)
   const [copiado, setCopiado] = useState(false)
+  const [donar, setDonar] = useState(false)
+  const [toast, setToast] = useState('')
+  const [recaudado, setRecaudado] = useState(p.recaudado)
+  const [donantes, setDonantes] = useState(p.donantes)
 
-  const pct = p.meta ? Math.min(100, Math.round((p.recaudado / p.meta) * 100)) : 0
+  const pct = p.meta ? Math.min(100, Math.round((recaudado / p.meta) * 100)) : 0
   const enlace = `${window.location.origin}/#post-${p.id}`
   const mensaje = `Mira la publicación de ${p.autor.nombre} en Apoyo Deportivo`
   const redes: [string, string, string][] = [
@@ -62,17 +68,20 @@ export default function PostCard({ p, onEliminar, acciones }: Props) {
       </div>
 
       <p className="texto">{p.texto}</p>
-      {p.imagen && <img className="post-img" src={p.imagen} alt="" />}
+      {p.imagen && <img className="post-img" src={p.imagen} alt={`Imagen publicada por ${p.autor.nombre}`} />}
 
       {p.meta !== null && (
         <div className="meta-bloque">
           <div className="d-flex justify-content-between align-items-center">
             <span className="chip">{p.tipo_apoyo ?? 'Apoyo'}</span>
-            <small className="text-secondary">{p.donantes} {p.donantes === 1 ? 'donante' : 'donantes'}</small>
+            <small className="text-secondary">{donantes} {donantes === 1 ? 'donante' : 'donantes'}</small>
           </div>
-          <div className="barra-meta"><span style={{ width: pct + '%' }} /></div>
+          <div className="barra-meta" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
+            aria-label={`Meta de apoyo: ${pct}% recaudado`}>
+            <span style={{ width: pct + '%' }} />
+          </div>
           <div className="d-flex justify-content-between">
-            <b>{bs(p.recaudado)}</b>
+            <b>{bs(recaudado)}</b>
             <small className="text-secondary">de {bs(p.meta)} · {pct}%</small>
           </div>
         </div>
@@ -103,10 +112,22 @@ export default function PostCard({ p, onEliminar, acciones }: Props) {
             </div>
           )}
         </div>
+        {usuario?.rol === 'patrocinador' && p.meta !== null && (
+          <button type="button" className="accion donar" onClick={() => setDonar(true)}>
+            <i className="bi bi-cash-coin" /><span>Donar</span>
+          </button>
+        )}
         {acciones && <div className="ms-auto">{acciones}</div>}
       </div>
 
       {verComs && <Comentarios id={p.id} onTotal={setNComs} />}
+      {donar && p.meta !== null && (
+        <DonarModal id={p.id} nombre={p.autor.nombre} foto={p.autor.foto} meta={p.meta} recaudado={recaudado}
+          onCerrar={() => setDonar(false)}
+          onHecho={(r, n) => { setRecaudado(r); setDonantes(n) }}
+          onExito={() => setToast('¡Donación exitosa!')} />
+      )}
+      <ToastExito mensaje={toast} onCerrar={() => setToast('')} />
     </article>
   )
 }

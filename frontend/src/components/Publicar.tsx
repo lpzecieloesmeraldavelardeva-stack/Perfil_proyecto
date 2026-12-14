@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, Form } from 'react-bootstrap'
-import { enviarForm } from '../services/api'
+import { api, enviarForm } from '../services/api'
 import { useAuth } from '../hooks/useAuth'
 import Avatar from './Avatar'
 
 const TIPOS = ['Equipamiento', 'Viajes', 'Entrenamiento', 'Competencia', 'Salud', 'Otro']
+
+interface Solicitud {
+  id: number
+  tipo_apoyo: string
+  estado: 'abierta' | 'cerrada'
+  publicacion_id: number | null
+}
 
 export default function Publicar({ onPublicado }: { onPublicado: () => void }) {
   const { usuario } = useAuth()
@@ -14,11 +21,21 @@ export default function Publicar({ onPublicado }: { onPublicado: () => void }) {
   const [pedir, setPedir] = useState(false)
   const [tipo, setTipo] = useState('Equipamiento')
   const [meta, setMeta] = useState('')
+  const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
+  const [solicitudId, setSolicitudId] = useState('')
+  const [errorSolicitudes, setErrorSolicitudes] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => { if (vista) URL.revokeObjectURL(vista) }, [vista])
+
+  useEffect(() => {
+    if (usuario?.rol !== 'deportista') return
+    api<Solicitud[]>('/solicitudes')
+      .then(lista => setSolicitudes(lista.filter(s => s.estado === 'abierta' && !s.publicacion_id)))
+      .catch(err => setErrorSolicitudes(err instanceof Error ? err.message : 'No se pudieron cargar las solicitudes.'))
+  }, [usuario?.id, usuario?.rol])
 
   function elegir(f: File | null) {
     setArchivo(f)
@@ -36,9 +53,10 @@ export default function Publicar({ onPublicado }: { onPublicado: () => void }) {
       if (pedir && usuario?.rol === 'deportista') {
         d.append('tipo_apoyo', tipo)
         if (meta) d.append('meta', meta)
+        if (solicitudId) d.append('solicitud_id', solicitudId)
       }
       await enviarForm('/publicaciones', d)
-      setTexto(''); setMeta(''); setPedir(false); elegir(null)
+      setTexto(''); setMeta(''); setPedir(false); setSolicitudId(''); elegir(null)
       onPublicado()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ocurrió un error.')
@@ -78,7 +96,8 @@ export default function Publicar({ onPublicado }: { onPublicado: () => void }) {
           <Form.Check type="switch" id="pedir-apoyo" label="Pedir apoyo" checked={pedir}
             onChange={e => setPedir(e.target.checked)} />
         )}
-        <Button type="submit" className="ms-auto" disabled={enviando || !texto.trim()}>
+        <Button type="submit" className="ms-auto"
+          disabled={enviando || !texto.trim() || Boolean(pedir && solicitudId && !Number(meta))}>
           {enviando ? 'Publicando...' : 'Publicar'}
         </Button>
       </div>
@@ -94,6 +113,19 @@ export default function Publicar({ onPublicado }: { onPublicado: () => void }) {
           <Form.Group>
             <Form.Label>Meta (Bs)</Form.Label>
             <Form.Control type="number" min={1} placeholder="Ej. 800" value={meta} onChange={e => setMeta(e.target.value)} />
+          </Form.Group>
+          <Form.Group>
+            <Form.Label>Vincular solicitud para sumar ofertas pagadas (opcional)</Form.Label>
+            <Form.Select value={solicitudId} onChange={e => setSolicitudId(e.target.value)}>
+              <option value="">Solo contar donaciones</option>
+              {solicitudes.map(s => (
+                <option key={s.id} value={s.id}>{s.tipo_apoyo} · solicitud #{s.id}</option>
+              ))}
+            </Form.Select>
+            {errorSolicitudes && <Form.Text className="text-danger">{errorSolicitudes}</Form.Text>}
+            {!errorSolicitudes && solicitudes.length === 0 && (
+              <Form.Text className="text-secondary">No tienes solicitudes abiertas para vincular.</Form.Text>
+            )}
           </Form.Group>
         </div>
       )}

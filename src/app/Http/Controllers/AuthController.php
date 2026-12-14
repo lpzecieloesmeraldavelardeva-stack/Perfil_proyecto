@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\BienvenidaMail;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -19,13 +23,14 @@ class AuthController extends Controller
             'disciplina_id' => 'required_if:rol,deportista|nullable|exists:disciplinas,id',
             'departamento'  => 'nullable|string|max:50',
             'categoria'     => 'nullable|string|max:50',
-            'empresa'       => 'nullable|string|max:150',
+            'empresa'       => 'sometimes|nullable|string|max:150',
             'actividad'     => 'nullable|string|max:150',
         ]);
 
         $usuario = DB::transaction(function () use ($d) {
+            $nombre = trim($d['nombre']);
             $u = Usuario::create([
-                'nombre'     => trim($d['nombre']),
+                'nombre'     => $nombre,
                 'correo'     => strtolower(trim($d['correo'])),
                 'contrasena' => Hash::make($d['contrasena']),
                 'rol'        => $d['rol'],
@@ -48,8 +53,34 @@ class AuthController extends Controller
                     'actividad'  => $d['actividad'] ?? null,
                 ]);
             }
+
+            if ($d['rol'] === 'deportista') {
+                $administradores = DB::table('usuarios')
+                    ->where('rol', 'administrador')
+                    ->pluck('id');
+
+                foreach ($administradores as $administradorId) {
+                    DB::table('notificaciones')->insert([
+                        'usuario_id' => $administradorId,
+                        'mensaje' => "Nuevo deportista registrado: {$nombre}. Requiere revisión",
+                        'tipo' => 'registro_deportista',
+                        'fecha' => now(),
+                        'leido' => false,
+                    ]);
+                }
+            }
+
             return $u;
         });
+
+        try {
+            Mail::to($usuario->correo)->send(new BienvenidaMail($usuario->nombre));
+        } catch (Throwable $exception) {
+            Log::warning('No se pudo enviar el correo de bienvenida.', [
+                'usuario_id' => $usuario->id,
+                'exception' => $exception,
+            ]);
+        }
 
         return response()->json([
             'token'   => $usuario->createToken('auth')->plainTextToken,

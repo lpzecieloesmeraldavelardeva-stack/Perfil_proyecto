@@ -4,6 +4,7 @@ import Dashboard from './components/Dashboard'
 import Navbar from './components/Navbar'
 import RegisterModal from './components/RegisterModal'
 import Home from './pages/Home'
+import RestablecerContrasena from './pages/RestablecerContrasena'
 
 export default function App() {
   return (
@@ -12,6 +13,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/panel" element={<Dashboard />} />
+        <Route path="/restablecer-contrasena" element={<RestablecerContrasena />} />
       </Routes>
       <AuthModal />
       <RegisterModal />

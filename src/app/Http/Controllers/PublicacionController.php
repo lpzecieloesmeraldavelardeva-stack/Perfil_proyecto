@@ -22,7 +22,7 @@ class PublicacionController extends Controller
         }
 
         $filas = $consulta->limit(min(max((int) $r->query('limite', 12), 1), 50))
-            ->get(['p.id', 'p.deportista_id', 'p.texto', 'p.imagen', 'p.tipo_apoyo', 'p.meta', 'p.created_at', 'u.nombre', 'u.foto', 'u.rol']);
+            ->get(['p.id', 'p.deportista_id', 'p.solicitud_id', 'p.texto', 'p.imagen', 'p.tipo_apoyo', 'p.meta', 'p.created_at', 'u.nombre', 'u.foto', 'u.rol']);
 
         $ids = $filas->pluck('id');
 
@@ -30,6 +30,10 @@ class PublicacionController extends Controller
             ->whereIn('publicacion_id', $ids)
             ->select('publicacion_id', DB::raw('SUM(monto) as recaudado'), DB::raw('COUNT(*) as donantes'))
             ->groupBy('publicacion_id')->get()->keyBy('publicacion_id');
+
+        $recaudadoSolicitudes = DB::table('solicitudes_apoyo')
+            ->whereIn('id', $filas->pluck('solicitud_id')->filter())
+            ->pluck('monto_recaudado', 'id');
 
         $likes = DB::table('me_gusta')->whereIn('publicacion_id', $ids)
             ->select('publicacion_id', DB::raw('COUNT(*) as n'))->groupBy('publicacion_id')->pluck('n', 'publicacion_id');
@@ -52,7 +56,8 @@ class PublicacionController extends Controller
             'imagen'      => $f->imagen ? '/storage/' . $f->imagen : null,
             'tipo_apoyo'  => $f->tipo_apoyo,
             'meta'        => $f->meta !== null ? (float) $f->meta : null,
-            'recaudado'   => (float) ($totales->get($f->id)->recaudado ?? 0),
+            'recaudado'   => (float) ($totales->get($f->id)->recaudado ?? 0)
+                + (float) ($recaudadoSolicitudes[$f->solicitud_id] ?? 0),
             'donantes'    => (int) ($totales->get($f->id)->donantes ?? 0),
             'likes'       => (int) ($likes[$f->id] ?? 0),
             'yo_like'     => in_array((int) $f->id, $mios, true),
@@ -78,13 +83,32 @@ class PublicacionController extends Controller
             'imagen'     => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3072',
             'tipo_apoyo' => 'nullable|string|max:50',
             'meta'       => 'nullable|numeric|min:1|max:10000000',
+            'solicitud_id' => 'nullable|integer|exists:solicitudes_apoyo,id',
         ]);
+
+        $solicitudId = $d['solicitud_id'] ?? null;
+        if ($solicitudId !== null) {
+            abort_unless($u->rol === 'deportista', 403, 'Solo los deportistas pueden vincular una solicitud.');
+            abort_if(!isset($d['meta']), 422, 'Define una meta para mostrar el progreso de la solicitud.');
+            $solicitudValida = DB::table('solicitudes_apoyo')
+                ->where('id', $solicitudId)
+                ->where('deportista_id', $u->id)
+                ->where('estado', 'abierta')
+                ->exists();
+            abort_unless($solicitudValida, 422, 'La solicitud debe ser tuya y estar abierta.');
+            abort_if(
+                DB::table('publicaciones')->where('solicitud_id', $solicitudId)->exists(),
+                422,
+                'Esta solicitud ya está vinculada a otra publicación.'
+            );
+        }
 
         $ruta = $r->hasFile('imagen') ? $r->file('imagen')->store('publicaciones', 'public') : null;
         $esDeportista = $u->rol === 'deportista';
 
         $id = DB::table('publicaciones')->insertGetId([
             'deportista_id' => $u->id,
+            'solicitud_id'  => $esDeportista ? $solicitudId : null,
             'texto'         => trim($d['texto']),
             'imagen'        => $ruta,
             'tipo_apoyo'    => $esDeportista ? ($d['tipo_apoyo'] ?? null) : null,

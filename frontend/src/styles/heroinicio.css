@@ -1,5 +1,5 @@
 .hi {
-  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #3730a3 100%);
+  background: linear-gradient(135deg, #15336B 0%, #112B5C 60%, #B83A22 100%);
   color: #fff;
   padding: 4rem 0 5rem;
   overflow: hidden;
@@ -21,7 +21,7 @@
   font-weight: 700; font-size: 1rem; cursor: pointer; transition: transform .15s, background .15s;
 }
 .hi-btn:hover { transform: translateY(-2px); }
-.hi-btn.principal { background: #c5f04a; color: #1e1b4b; }
+.hi-btn.principal { background: #c5f04a; color: #15336B; }
 .hi-btn.secundario { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
 .hi-btn.secundario:hover { background: rgba(255, 255, 255, .1); }
 .hi-collage {

@@ -22,6 +22,12 @@ export default function Muro({ deportistaId, refrescar = 0, vacio = 'Aún no hay
   }, [deportistaId, refrescar, cambio, limite, usuario?.id])
 
   useEffect(() => {
+    const actualizar = () => setCambio(n => n + 1)
+    window.addEventListener('solicitud:recaudacion-actualizada', actualizar)
+    return () => window.removeEventListener('solicitud:recaudacion-actualizada', actualizar)
+  }, [])
+
+  useEffect(() => {
     if (!lista.length) return
     const h = window.location.hash
     if (h.startsWith('#post-')) {

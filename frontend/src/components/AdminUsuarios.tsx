@@ -36,6 +36,10 @@ export default function AdminUsuarios() {
 
   const filtrar = (poner: (v: string) => void) => (e: { target: { value: string } }) => { poner(e.target.value); setPagina(1) }
 
+  function verDetalles(id: number) {
+    window.dispatchEvent(new CustomEvent('persona:detalle', { detail: id }))
+  }
+
   async function cambiarEstado(f: Fila) {
     const bloquear = f.estado === 'activo'
     if (!window.confirm(`¿${bloquear ? 'Bloquear' : 'Reactivar'} la cuenta de ${f.nombre}?`)) return
@@ -87,12 +91,24 @@ export default function AdminUsuarios() {
               return (
                 <tr key={f.id}>
                   <td><div className="celda-usuario"><Avatar nombre={f.nombre} foto={f.foto} tamano={38} />
-                    <div><b>{f.nombre}</b><small>{f.correo}</small></div></div></td>
+                    <div>
+                      <button type="button" className="border-0 bg-transparent p-0 text-start fw-bold"
+                        onClick={() => verDetalles(f.id)}>
+                        {f.nombre}
+                      </button>
+                      <small>{f.correo}</small>
+                    </div></div></td>
                   <td><span className="etiqueta">{f.rol}</span></td>
                   <td><span className={'etiqueta ' + (f.estado === 'activo' ? 'etiqueta-lima' : 'etiqueta-roja')}>{f.estado}</span></td>
                   <td>{new Date(f.created_at).toLocaleDateString('es-BO')}</td>
                   <td>
                     <div className="d-flex gap-2">
+                      {(f.rol === 'deportista' || f.rol === 'patrocinador') && (
+                        <Button size="sm" variant="outline-secondary" onClick={() => verDetalles(f.id)}
+                          aria-label={`Ver perfil de ${f.nombre}`} title="Ver perfil">
+                          <i className="bi bi-eye" />
+                        </Button>
+                      )}
                       <Button size="sm" variant="outline-primary" disabled={esYo} onClick={() => cambiarEstado(f)}>
                         {f.estado === 'activo' ? 'Bloquear' : 'Reactivar'}
                       </Button>

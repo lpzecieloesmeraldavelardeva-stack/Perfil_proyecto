@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Alert, Badge, Button, Form } from 'react-bootstrap'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, Badge, Button, Form, Modal } from 'react-bootstrap'
 import { api } from '../services/api'
+import { useAuth } from '../hooks/useAuth'
 import Avatar from './Avatar'
+import PagoSimulado from './PagoSimulado'
+import ToastExito from './ToastExito'
 
 interface SolicitudAbierta { id: number; tipo_apoyo: string; descripcion: string | null }
 interface Deportista {
@@ -11,7 +14,7 @@ interface Deportista {
   categoria: string | null
   departamento: string | null
   biografia: string | null
-  objetivos: string | null
+  objetivos?: string | null
   disciplinas: string[]
   oro: number
   plata: number
@@ -19,21 +22,45 @@ interface Deportista {
   solicitudes: SolicitudAbierta[]
 }
 
+interface PerfilCompleto extends Omit<Deportista, 'solicitudes'> {
+  correo: string
+  trayectoria: string | null
+  objetivos: string | null
+}
+
+interface PagoOferta {
+  id: number
+  nombre: string
+  foto: string | null
+  monto: number
+}
+
 export default function ExplorarDeportistas() {
+  const { usuario } = useAuth()
   const [lista, setLista] = useState<Deportista[]>([])
   const [cargando, setCargando] = useState(true)
   const [busqueda, setBusqueda] = useState('')
   const [disciplina, setDisciplina] = useState('')
-  const [ofertaPara, setOfertaPara] = useState<number | null>(null)
+  const [error, setError] = useState('')
+  const [mensaje, setMensaje] = useState('')
+  const [deportistaOferta, setDeportistaOferta] = useState<number | null>(null)
+  const [solicitudId, setSolicitudId] = useState('')
   const [monto, setMonto] = useState('')
   const [condiciones, setCondiciones] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [msg, setMsg] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null)
+  const [ofertaPago, setOfertaPago] = useState<PagoOferta | null>(null)
+  const [procesandoPago, setProcesandoPago] = useState(false)
+  const [toast, setToast] = useState('')
+  const [perfilId, setPerfilId] = useState<number | null>(null)
+  const [perfilCompleto, setPerfilCompleto] = useState<PerfilCompleto | null>(null)
+  const [cargandoPerfil, setCargandoPerfil] = useState(false)
+  const [errorPerfil, setErrorPerfil] = useState('')
+  const solicitudPerfil = useRef(0)
 
   useEffect(() => {
-    api<Deportista[]>('/patrocinador/deportistas')
+    api<Deportista[]>('/deportistas')
       .then(setLista)
-      .catch(() => setMsg({ tipo: 'danger', texto: 'No se pudieron cargar los deportistas.' }))
+      .catch(err => setError(err instanceof Error ? err.message : 'No se pudieron cargar los deportistas.'))
       .finally(() => setCargando(false))
   }, [])
 
@@ -50,35 +77,75 @@ export default function ExplorarDeportistas() {
     )
   }, [lista, busqueda, disciplina])
 
-  function abrirOferta(id: number) {
-    setOfertaPara(id === ofertaPara ? null : id)
-    setMonto(''); setCondiciones(''); setMsg(null)
+  function abrirOferta(d: Deportista) {
+    setDeportistaOferta(actual => actual === d.id ? null : d.id)
+    setSolicitudId(d.solicitudes[0] ? String(d.solicitudes[0].id) : '')
+    setMonto('')
+    setCondiciones('')
+    setError('')
+    setMensaje('')
   }
 
-  async function enviar(e: React.FormEvent, deportista: Deportista) {
-    e.preventDefault()
-    setEnviando(true); setMsg(null)
+  async function abrirPerfilCompleto(id: number) {
+    const solicitudActual = ++solicitudPerfil.current
+    setPerfilId(id)
+    setPerfilCompleto(null)
+    setErrorPerfil('')
+    setCargandoPerfil(true)
     try {
-      await api('/patrocinador/ofertas', {
+      const datos = await api<PerfilCompleto>(`/deportistas/${id}`)
+      if (solicitudActual === solicitudPerfil.current) setPerfilCompleto(datos)
+    } catch (err) {
+      if (solicitudActual === solicitudPerfil.current) {
+        setErrorPerfil(err instanceof Error ? err.message : 'No se pudo cargar el perfil.')
+      }
+    } finally {
+      if (solicitudActual === solicitudPerfil.current) setCargandoPerfil(false)
+    }
+  }
+
+  function cerrarPerfilCompleto() {
+    solicitudPerfil.current++
+    setPerfilId(null)
+    setPerfilCompleto(null)
+    setCargandoPerfil(false)
+    setErrorPerfil('')
+  }
+
+  async function enviarOferta(e: React.FormEvent, d: Deportista) {
+    e.preventDefault()
+    if (!usuario || !solicitudId) return
+    setEnviando(true); setError(''); setMensaje('')
+    try {
+      const oferta = await api<{ id: number }>('/ofertas', {
         metodo: 'POST',
         cuerpo: {
-          deportista_id: deportista.id,
-          monto: Number(monto),
-          condiciones: condiciones.trim() || null,
+          solicitud_id: Number(solicitudId),
+          patrocinador_id: usuario.id,
+          monto_numerico: Number(monto),
+          condiciones_texto: condiciones.trim() || null,
         },
       })
-      setOfertaPara(null); setMonto(''); setCondiciones('')
-      setMsg({ tipo: 'success', texto: `Oferta enviada a ${deportista.nombre}. Puedes ver su estado en «Mis ofertas».` })
+      setDeportistaOferta(null)
+      setOfertaPago({ id: oferta.id, nombre: d.nombre, foto: d.foto, monto: Number(monto) })
+      setMensaje(`Oferta enviada a ${d.nombre}. Confirma el pago para marcarla como completada.`)
     } catch (err) {
-      setMsg({ tipo: 'danger', texto: err instanceof Error ? err.message : 'No se pudo enviar la oferta.' })
+      setError(err instanceof Error ? err.message : 'No se pudo enviar la oferta.')
     } finally { setEnviando(false) }
+  }
+
+  async function pagarOferta() {
+    if (!ofertaPago) return
+    await api(`/ofertas/${ofertaPago.id}/completar`, { metodo: 'PATCH' })
   }
 
   if (cargando) return <p className="text-secondary">Cargando deportistas...</p>
 
   return (
     <>
-      {msg && <Alert variant={msg.tipo} dismissible onClose={() => setMsg(null)}>{msg.texto}</Alert>}
+      {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
+      {mensaje && <Alert variant="success" dismissible onClose={() => setMensaje('')}>{mensaje}</Alert>}
+      <ToastExito mensaje={toast} onCerrar={() => setToast('')} />
 
       <div className="panel">
         <h3>Deportistas</h3>
@@ -115,43 +182,45 @@ export default function ExplorarDeportistas() {
                     </div>
                     {d.biografia && <p className="mb-0 mt-2">{d.biografia}</p>}
                     {d.objetivos && <p className="mb-0 mt-1 text-secondary"><b>Objetivos:</b> {d.objetivos}</p>}
-
-                    {d.solicitudes.length > 0 && (
-                      <div className="mt-3">
-                        <small className="text-secondary d-block mb-1">Solicitudes de apoyo abiertas:</small>
-                        {d.solicitudes.map(s => (
-                          <div key={s.id} className="small">
-                            <b>{s.tipo_apoyo}</b>{s.descripcion ? ` — ${s.descripcion}` : ''}
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
-
-                  <Button size="sm" variant={ofertaPara === d.id ? 'light' : 'primary'} onClick={() => abrirOferta(d.id)}>
-                    <span>{ofertaPara === d.id ? 'Cancelar' : 'Enviar oferta'}</span>
-                  </Button>
+                  {usuario?.rol === 'patrocinador' && (
+                    <div className="d-flex flex-column flex-sm-row gap-2">
+                      <Button size="sm" variant="outline-primary" onClick={() => abrirPerfilCompleto(d.id)}>
+                        Ver Perfil Completo
+                      </Button>
+                      <Button size="sm" variant={deportistaOferta === d.id ? 'light' : 'primary'}
+                        disabled={d.solicitudes.length === 0} onClick={() => abrirOferta(d)}>
+                        {deportistaOferta === d.id ? 'Cancelar' : 'Enviar oferta'}
+                      </Button>
+                    </div>
+                  )}
                 </div>
-
-                {ofertaPara === d.id && (
-                  <Form onSubmit={e => enviar(e, d)} className="mt-3 pt-3 border-top">
+                {usuario?.rol === 'patrocinador' && d.solicitudes.length === 0 && (
+                  <small className="text-secondary d-block mt-2">Este deportista no tiene solicitudes abiertas.</small>
+                )}
+                {deportistaOferta === d.id && (
+                  <Form onSubmit={e => enviarOferta(e, d)} className="mt-3 pt-3 border-top">
+                    <Form.Group className="mb-3">
+                      <Form.Label>Solicitud a la que responderás</Form.Label>
+                      <Form.Select required value={solicitudId} onChange={e => setSolicitudId(e.target.value)}>
+                        {d.solicitudes.map(s => (
+                          <option key={s.id} value={s.id}>{s.tipo_apoyo}{s.descripcion ? ` — ${s.descripcion}` : ''}</option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
                     <Form.Group className="mb-3" style={{ maxWidth: 260 }}>
                       <Form.Label>Monto (Bs)</Form.Label>
-                      <Form.Control
-                        type="number" min={1} step="0.01" required value={monto}
-                        onChange={e => setMonto(e.target.value)}
-                      />
+                      <Form.Control type="number" min="0.01" max="9999999999.99" step="0.01" required
+                        value={monto} onChange={e => setMonto(e.target.value)} />
                     </Form.Group>
                     <Form.Group className="mb-3">
-                      <Form.Label>Condiciones</Form.Label>
-                      <Form.Control
-                        as="textarea" rows={3} maxLength={2000} value={condiciones}
+                      <Form.Label>Condiciones (opcional)</Form.Label>
+                      <Form.Control as="textarea" rows={3} maxLength={5000} value={condiciones}
                         onChange={e => setCondiciones(e.target.value)}
-                        placeholder="Ej.: aporte para equipamiento; mencionar a la empresa en redes..."
-                      />
+                        placeholder="Describe las condiciones de tu oferta..." />
                     </Form.Group>
-                    <Button type="submit" disabled={enviando || !monto}>
-                      <span>{enviando ? 'Enviando...' : 'Enviar oferta'}</span>
+                    <Button type="submit" disabled={enviando || !solicitudId || Number(monto) <= 0}>
+                      {enviando ? 'Enviando...' : 'Enviar oferta'}
                     </Button>
                   </Form>
                 )}
@@ -160,6 +229,83 @@ export default function ExplorarDeportistas() {
           </div>
         )}
       </div>
+      <Modal show={perfilId !== null} onHide={cerrarPerfilCompleto} size="lg" centered scrollable>
+        <Modal.Header closeButton>
+          <Modal.Title>Perfil completo del deportista</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {errorPerfil && <Alert variant="danger">{errorPerfil}</Alert>}
+          {cargandoPerfil && <p className="text-secondary">Cargando perfil...</p>}
+          {perfilCompleto && (
+            <>
+              <div className="d-flex flex-wrap gap-3 align-items-center mb-4">
+                <Avatar nombre={perfilCompleto.nombre} foto={perfilCompleto.foto} tamano={72} />
+                <div>
+                  <h4 className="mb-1">{perfilCompleto.nombre}</h4>
+                  <a href={`mailto:${perfilCompleto.correo}`}>{perfilCompleto.correo}</a>
+                </div>
+              </div>
+
+              <h5>Información deportiva</h5>
+              <div className="d-flex flex-wrap gap-2 mb-3">
+                {perfilCompleto.disciplinas.map(nombre => <Badge key={nombre} bg="primary">{nombre}</Badge>)}
+                {perfilCompleto.categoria && <Badge bg="secondary">Categoría: {perfilCompleto.categoria}</Badge>}
+                {perfilCompleto.departamento && <Badge bg="secondary">Región: {perfilCompleto.departamento}</Badge>}
+              </div>
+
+              <div className="d-flex flex-wrap gap-2 mb-4">
+                <Badge bg="warning" text="dark">Oro: {perfilCompleto.oro}</Badge>
+                <Badge bg="secondary">Plata: {perfilCompleto.plata}</Badge>
+                <Badge bg="danger">Bronce: {perfilCompleto.bronce}</Badge>
+              </div>
+
+              <h5>Biografía</h5>
+              <p className="text-break" style={{ whiteSpace: 'pre-wrap' }}>
+                {perfilCompleto.biografia || 'Sin biografía registrada.'}
+              </p>
+              {perfilCompleto.trayectoria && (
+                <>
+                  <h5>Trayectoria</h5>
+                  <p className="text-break" style={{ whiteSpace: 'pre-wrap' }}>{perfilCompleto.trayectoria}</p>
+                </>
+              )}
+              {perfilCompleto.objetivos && (
+                <>
+                  <h5>Objetivos deportivos</h5>
+                  <p className="text-break" style={{ whiteSpace: 'pre-wrap' }}>{perfilCompleto.objetivos}</p>
+                </>
+              )}
+            </>
+          )}
+        </Modal.Body>
+      </Modal>
+      {ofertaPago && (
+        <Modal show onHide={() => { if (!procesandoPago) setOfertaPago(null) }}
+          backdrop={procesandoPago ? 'static' : true} keyboard={!procesandoPago} centered>
+          <Modal.Header closeButton={!procesandoPago}>
+            <Modal.Title>Confirmar pago</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <PagoSimulado
+              codigo={`APOYO-DEPORTIVO|SIMULADO|OFERTA|${ofertaPago.id}|${ofertaPago.monto.toFixed(2)}`}
+              nombre={ofertaPago.nombre} foto={ofertaPago.foto} monto={ofertaPago.monto}
+              accion="Pagar oferta" onPagar={pagarOferta}
+              onProcesando={setProcesandoPago}
+              onExito={() => {
+                setOfertaPago(null)
+                setMensaje('')
+                setToast('¡Oferta completada!')
+                window.dispatchEvent(new Event('solicitud:recaudacion-actualizada'))
+              }}
+            />
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="outline-secondary" disabled={procesandoPago} onClick={() => setOfertaPago(null)}>
+              Cancelar
+            </Button>
+          </Modal.Footer>
+        </Modal>
+      )}
     </>
   )
 }

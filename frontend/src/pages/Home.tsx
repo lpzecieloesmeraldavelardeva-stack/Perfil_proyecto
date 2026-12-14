@@ -4,7 +4,12 @@ import { foto } from '../services/Fotos'
 import { useAuth } from '../hooks/useAuth'
 import type { Disciplina } from '../types/usuarios'
 import '../styles/portada.css'
-import DeportistasDestacados from '../components/DeportistasDestacados'
+import SeccionNosotros from '../components/SeccionNosotros'
+import SeccionHistoria from '../components/SeccionHistoria'
+import SeccionFiguras from '../components/SeccionFiguras'
+import SeccionComunidad from '../components/SeccionComunidad'
+import SeccionLlamado from '../components/SeccionLlamado'
+import Footer from '../components/Footer'
 
 interface Stats { deportistas: number; patrocinadores: number; ofertas: number; solicitudes: number }
 
@@ -14,7 +19,14 @@ const PASOS = [
   ['bi-envelope-open', '03', 'Recibe ofertas', 'Los patrocinadores te encuentran y te envían su propuesta.'],
 ]
 
-const FONDO = 'linear-gradient(135deg, #1e1b4b, #312e81 60%, #4338ca)'
+const FONDO = 'linear-gradient(135deg, #15336B, #112B5C 60%, #1D4086)'
+const IMAGENES_DISCIPLINA: Record<string, string> = {
+  atletismo: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?q=80&w=800&auto=format&fit=crop',
+  futbol: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=800&auto=format&fit=crop',
+}
+
+const normalizar = (texto: string) =>
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 function useContador(meta: number) {
   const [valor, setValor] = useState(0)
@@ -74,7 +86,7 @@ export default function Home() {
   return (
     <>
       <header className="portada" style={{ backgroundImage: fondoPortada
-        ? `linear-gradient(135deg, rgba(30,27,75,.92), rgba(67,56,202,.7)), url(${fondoPortada})` : FONDO }}>
+        ? `linear-gradient(135deg, rgba(21, 51, 107,.92), rgba(232, 87, 58,.7)), url(${fondoPortada})` : FONDO }}>
         {dActiva && <div className="palabra" key={dActiva.id}>{dActiva.nombre}</div>}
         <div className="container position-relative">
           <span className="etiqueta-vidrio"><i className="bi bi-geo-alt-fill" />Plataforma de apoyo deportivo en Bolivia</span>
@@ -103,11 +115,12 @@ export default function Home() {
              onMouseLeave={() => { alSoltar(); setCursor(c => ({ ...c, ver: false })) }}>
           <div className="carrusel" ref={carrusel} onMouseDown={alBajar} onMouseUp={alSoltar} onMouseMove={alMover}>
             {disciplinas.map(d => {
-              const f = foto(d.nombre)
+              const clave = normalizar(d.nombre)
+              const f = IMAGENES_DISCIPLINA[clave] ?? foto(d.nombre)
               return (
                 <div key={d.id} className="disc" style={{ backgroundImage: f
-                  ? `linear-gradient(to top, rgba(30,27,75,.92), rgba(30,27,75,.15)), url(${f})`
-                  : 'linear-gradient(160deg, #6366f1, #312e81)' }}>
+                  ? `linear-gradient(to top, rgba(10, 18, 35, .94), rgba(10, 18, 35, .22)), url(${f})`
+                  : 'linear-gradient(160deg, #F2A31F, #112B5C)' }}>
                   <span className="gigante">{d.nombre.slice(0, 3)}</span>
                   {d.tipo && <span className="etiqueta etiqueta-lima etq">{d.tipo}</span>}
                   <h3>{d.nombre}</h3>
@@ -134,7 +147,10 @@ export default function Home() {
         </div>
       </section>
 
-      <DeportistasDestacados />
+      <SeccionNosotros />
+      <SeccionHistoria />
+      <SeccionFiguras />
+      <SeccionComunidad />
 
       <section className="container py-4">
         <div className="escenario">
@@ -151,9 +167,8 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="pie text-center">
-        <div className="container">Sistema de Apoyo a Deportistas Bolivianos</div>
-      </footer>
+      <SeccionLlamado />
+      <Footer />
     </>
   )
 }

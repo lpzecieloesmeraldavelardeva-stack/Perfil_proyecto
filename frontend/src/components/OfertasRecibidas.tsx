@@ -6,13 +6,13 @@ interface Oferta {
   id: number
   monto: string | number
   condiciones: string | null
-  estado: 'pendiente' | 'aceptada' | 'rechazada'
+  estado: 'pendiente' | 'aceptada' | 'rechazada' | 'completada'
   empresa: string
   actividad: string | null
   patrocinador: string
 }
 
-const COLOR = { pendiente: 'warning', aceptada: 'success', rechazada: 'secondary' } as const
+const COLOR = { pendiente: 'warning', aceptada: 'success', rechazada: 'secondary', completada: 'success' } as const
 const bs = (m: string | number) =>
   'Bs ' + Number(m).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 

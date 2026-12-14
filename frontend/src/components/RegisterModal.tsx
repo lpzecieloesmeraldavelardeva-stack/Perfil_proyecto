@@ -7,7 +7,7 @@ import { useAuth } from '../hooks/useAuth'
 import type { Disciplina } from '../types/usuarios'
 
 const DEPARTAMENTOS = ['La Paz', 'Cochabamba', 'Santa Cruz', 'Oruro', 'Potosí', 'Chuquisaca', 'Tarija', 'Beni', 'Pando']
-const CATEGORIAS = ['Infantil', 'Juvenil', 'Adulto', 'Máster']
+const CATEGORIAS = ['Infantil', 'Juvenil', 'Adulto']
 const FORMAS_AYUDA = ['Donaciones económicas', 'Donación de equipamiento', 'Difundir y publicar solicitudes', 'Otra forma de apoyo']
 
 export default function RegisterModal() {
@@ -140,19 +140,21 @@ export default function RegisterModal() {
                   </div>
                 </>
               ) : (
-                <Form.Group className="mb-3">
-                  <Form.Label>¿Cómo quieres ayudar?</Form.Label>
-                  <div className="campo-icono">
-                    <i className="bi bi-heart" />
-                    <Form.Select required value={f.actividad} onChange={cambiar('actividad')}>
-                      <option value="">Elige una...</option>
-                      {FORMAS_AYUDA.map(a => <option key={a}>{a}</option>)}
-                    </Form.Select>
-                  </div>
-                  <Form.Text className="text-secondary">
-                    Podrás apoyar a los deportistas con donaciones o difundiendo sus publicaciones.
-                  </Form.Text>
-                </Form.Group>
+                <>
+                  <Form.Group className="mb-3">
+                    <Form.Label>¿Cómo quieres ayudar?</Form.Label>
+                    <div className="campo-icono">
+                      <i className="bi bi-heart" />
+                      <Form.Select required value={f.actividad} onChange={cambiar('actividad')}>
+                        <option value="">Elige una...</option>
+                        {FORMAS_AYUDA.map(a => <option key={a}>{a}</option>)}
+                      </Form.Select>
+                    </div>
+                    <Form.Text className="text-secondary">
+                      Podrás apoyar a los deportistas con donaciones o difundiendo sus publicaciones.
+                    </Form.Text>
+                  </Form.Group>
+                </>
               )}
 
               <Button type="submit" className="w-100 btn-lg mt-2" disabled={enviando}>

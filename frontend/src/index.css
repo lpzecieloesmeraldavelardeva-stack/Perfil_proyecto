@@ -1,21 +1,21 @@
 :root {
-  --indigo-50: #f5f6ff;
-  --indigo-100: #e0e7ff;
-  --indigo-300: #a5b4fc;
-  --indigo-500: #6366f1;
-  --indigo-600: #4f46e5;
-  --indigo-700: #4338ca;
-  --noche: #1e1b4b;
+  --indigo-50: #E9E4DA;
+  --indigo-100: #F8E7C5;
+  --indigo-300: #F5C26B;
+  --indigo-500: #F2A31F;
+  --indigo-600: #E8573A;
+  --indigo-700: #1D4086;
+  --noche: #15336B;
   --lima: #c6f36b;
   --gris: #6b7280;
   --radio: 22px;
-  --sombra: 0 8px 30px rgba(67, 56, 202, .12);
+  --sombra: 0 8px 30px rgba(232, 87, 58, .12);
 
-  --bs-primary: #4f46e5;
-  --bs-primary-rgb: 79, 70, 229;
-  --bs-link-color: #4f46e5;
-  --bs-body-bg: #f5f6ff;
-  --bs-body-color: #1e1b4b;
+  --bs-primary: #E8573A;
+  --bs-primary-rgb: 232, 87, 58;
+  --bs-link-color: #E8573A;
+  --bs-body-bg: #E9E4DA;
+  --bs-body-color: #15336B;
   --bs-body-font-family: 'Inter', system-ui, sans-serif;
 }
 h1, h2, h3, .display-font { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; letter-spacing: .5px; text-transform: uppercase; }
@@ -23,7 +23,7 @@ h1, h2, h3, .display-font { font-family: 'Anton', 'Impact', sans-serif; font-wei
 /* Botones */
 .btn { border-radius: 999px; font-weight: 600; padding: .6rem 1.4rem; transition: transform .2s, box-shadow .2s, background .2s; }
 .btn:hover { transform: translateY(-2px); }
-.btn-primary { --bs-btn-bg: #4f46e5; --bs-btn-border-color: #4f46e5; --bs-btn-hover-bg: #4338ca; --bs-btn-hover-border-color: #4338ca; --bs-btn-active-bg: #3730a3; --bs-btn-active-border-color: #3730a3; box-shadow: 0 6px 18px rgba(79, 70, 229, .35); }
+.btn-primary { --bs-btn-bg: #E8573A; --bs-btn-border-color: #E8573A; --bs-btn-hover-bg: #1D4086; --bs-btn-hover-border-color: #1D4086; --bs-btn-active-bg: #B83A22; --bs-btn-active-border-color: #B83A22; box-shadow: 0 6px 18px rgba(232, 87, 58, .35); }
 .btn-lima { background: var(--lima); color: var(--noche); border: none; }
 .btn-lima:hover { background: #d7ff8a; color: var(--noche); }
 
@@ -46,13 +46,13 @@ h1, h2, h3, .display-font { font-family: 'Anton', 'Impact', sans-serif; font-wei
 
 /* Portada actual (se rehace en el paso 2) */
 .navbar-indigo { background: var(--noche); }
-.hero { background: linear-gradient(135deg, #1e1b4b, #312e81 60%, #4338ca); color: white; padding: 6rem 0 7rem; clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%); }
+.hero { background: linear-gradient(135deg, #15336B, #112B5C 60%, #1D4086); color: white; padding: 6rem 0 7rem; clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%); }
 .hero h1 { font-size: clamp(2.8rem, 9vw, 6rem); line-height: .95; }
 .hero h1 span { color: var(--lima); display: block; }
 .titulo-grande { color: var(--noche); }
 .disc-grid { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; }
-.disc-card { width: 260px; height: 320px; border-radius: 26px; color: white; padding: 1.5rem; display: flex; flex-direction: column; justify-content: flex-end; position: relative; background: linear-gradient(160deg, #6366f1, #312e81); transition: transform .3s, box-shadow .3s; text-align: left; }
-.disc-card:hover { transform: translateY(-12px); box-shadow: 0 18px 35px rgba(67, 56, 202, .4); }
+.disc-card { width: 260px; height: 320px; border-radius: 26px; color: white; padding: 1.5rem; display: flex; flex-direction: column; justify-content: flex-end; position: relative; background: linear-gradient(160deg, #F2A31F, #112B5C); transition: transform .3s, box-shadow .3s; text-align: left; }
+.disc-card:hover { transform: translateY(-12px); box-shadow: 0 18px 35px rgba(232, 87, 58, .4); }
 .paso-card { background: white; border: 2px dashed var(--indigo-300); border-radius: 24px; padding: 1.8rem; height: 100%; transition: transform .25s, border-color .25s; }
 .paso-card:hover { transform: translateY(-8px); border-color: var(--indigo-600); }
 .paso-card .n { font-family: 'Anton', sans-serif; font-size: 3.5rem; color: var(--indigo-500); line-height: 1; }

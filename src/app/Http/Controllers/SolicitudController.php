@@ -16,10 +16,14 @@ class SolicitudController extends Controller
     {
         $this->soloDeportista($r);
 
-        return DB::table('solicitudes_apoyo')
-            ->where('deportista_id', $r->user()->id)
-            ->orderByDesc('id')
-            ->get(['id', 'tipo_apoyo', 'descripcion', 'estado']);
+        return DB::table('solicitudes_apoyo as s')
+            ->leftJoin('publicaciones as p', 'p.solicitud_id', '=', 's.id')
+            ->where('s.deportista_id', $r->user()->id)
+            ->orderByDesc('s.id')
+            ->get([
+                's.id', 's.tipo_apoyo', 's.descripcion', 's.estado',
+                'p.id as publicacion_id',
+            ]);
     }
 
     public function store(Request $r)

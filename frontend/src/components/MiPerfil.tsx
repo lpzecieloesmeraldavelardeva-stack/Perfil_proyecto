@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button } from 'react-bootstrap'
-import { api } from '../services/api'
+import { api, subirFoto } from '../services/api'
 import { useAuth } from '../hooks/useAuth'
 import Avatar from './Avatar'
 import Campo from './Campo'
@@ -23,7 +23,7 @@ const claseMedalla = (m: string | null) =>
   m === 'Oro' ? 'oro' : m === 'Plata' ? 'plata' : m === 'Bronce' ? 'bronce' : 'otra'
 
 export default function MiPerfil() {
-  const { usuario } = useAuth()
+  const { usuario, actualizarFoto } = useAuth()
   const [datos, setDatos] = useState<Datos>(VACIO)
   const [borrador, setBorrador] = useState<Datos>(VACIO)
   const [editando, setEditando] = useState(false)
@@ -33,6 +33,7 @@ export default function MiPerfil() {
   const [guardando, setGuardando] = useState(false)
   const [refrescar, setRefrescar] = useState(0)
   const [msg, setMsg] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null)
+  const [fotoGuardando, setFotoGuardando] = useState(false)
 
   useEffect(() => {
     Promise.all([api<PerfilApi>('/perfil'), api<Logro[]>('/logros')])
@@ -63,6 +64,28 @@ export default function MiPerfil() {
     } finally { setGuardando(false) }
   }
 
+  async function cambiarFoto(archivo: File) {
+    setMsg(null); setFotoGuardando(true)
+    try {
+      const r = await subirFoto(archivo)
+      actualizarFoto(r.foto)
+      setMsg({ tipo: 'success', texto: 'Foto actualizada correctamente.' })
+    } catch (err) {
+      setMsg({ tipo: 'danger', texto: err instanceof Error ? err.message : 'No se pudo subir la foto.' })
+    } finally { setFotoGuardando(false) }
+  }
+
+  async function quitarFoto() {
+    setMsg(null); setFotoGuardando(true)
+    try {
+      await api('/perfil/foto', { metodo: 'DELETE' })
+      actualizarFoto(null)
+      setMsg({ tipo: 'success', texto: 'Foto eliminada correctamente.' })
+    } catch (err) {
+      setMsg({ tipo: 'danger', texto: err instanceof Error ? err.message : 'No se pudo quitar la foto.' })
+    } finally { setFotoGuardando(false) }
+  }
+
   if (!usuario) return null
   if (cargando) return <p className="text-secondary">Cargando tu perfil...</p>
 
@@ -76,6 +99,18 @@ export default function MiPerfil() {
         <div className="col-lg-4">
           <aside className="tarjeta-perfil">
             <div className="anillo"><Avatar nombre={usuario.nombre} foto={usuario.foto} tamano={110} /></div>
+            <div className="d-flex justify-content-center gap-2 mt-3">
+              <label className="btn btn-sm btn-light mb-0" style={{ cursor: fotoGuardando ? 'wait' : 'pointer' }}>
+                <i className="bi bi-camera me-1" />{fotoGuardando ? 'Procesando...' : 'Cambiar foto'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={fotoGuardando}
+                  onChange={e => { const archivo = e.target.files?.[0]; if (archivo) void cambiarFoto(archivo); e.target.value = '' }} />
+              </label>
+              {usuario.foto && (
+                <Button variant="outline-danger" size="sm" disabled={fotoGuardando} onClick={quitarFoto}>
+                  <i className="bi bi-trash" />
+                </Button>
+              )}
+            </div>
             <h2>{usuario.nombre}</h2>
             <span className="correo">{usuario.correo}</span>
             <div className="chips justify-content-center mt-3">

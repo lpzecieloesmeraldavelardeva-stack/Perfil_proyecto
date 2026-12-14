@@ -1,5 +1,5 @@
 .pie {
-  --pie-fondo: #1e1b4b;
+  --pie-fondo: #15336B;
   --pie-texto: #e9e8f7;
   --pie-acento: #c5f04a;
   background: var(--pie-fondo);
@@ -19,11 +19,11 @@
 .pie a:hover { color: var(--pie-acento); }
 .pie-form { display: grid; gap: 1rem; margin-top: 1.2rem; max-width: 340px; }
 .pie-form input {
-  border: 0; border-radius: 4px; padding: 1rem 1.2rem; font-size: 1rem; color: #1e1b4b;
+  border: 0; border-radius: 4px; padding: 1rem 1.2rem; font-size: 1rem; color: #15336B;
 }
 .pie-form button {
   border: 0; border-radius: 999px; padding: .9rem 1.8rem; font-weight: 700;
-  background: var(--pie-acento); color: #1e1b4b; justify-self: start;
+  background: var(--pie-acento); color: #15336B; justify-self: start;
 }
 .pie-form button:disabled { opacity: .6; }
 .pie-msg { display: block; margin-top: .8rem; }

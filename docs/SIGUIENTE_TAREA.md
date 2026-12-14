@@ -1,12 +1,14 @@
 # Siguiente tarea
 
-- Estado: completada; esperando una nueva tarea acordada.
-- Tarea realizada: establecer los documentos de continuidad autorizados.
-- Resultado: se crearon `AGENTS.md` en la raiz y los cuatro documentos
-  nuevos dentro de `docs/`.
-- Siguiente paso: esperar a que el usuario indique o acuerde una tarea de
-  desarrollo o verificacion. No hay otra tarea acordada en el contexto
-  disponible.
-- Alcance de la tarea documental completada: solo documentacion; no se
-  cambiaron codigo, configuracion, dependencias ni datos, y no se ejecutaron
-  migraciones.
+- Estado: campos de categorización de notificaciones agregados; falta probar
+  visualmente la presentación en localhost.
+- Tarea realizada: migración aplicada para `tipo` nullable y `prioridad`
+  predeterminada a `baja`; los avisos de ofertas y donaciones ahora guardan
+  tipos y la interfaz muestra tipo/prioridad.
+- Resultado: PostgreSQL confirma las dos columnas y el default; migración
+  registrada; controladores pasan `php -l`.
+- Siguiente paso acordado: probar visualmente notificaciones de oferta y
+  donación y acordar los tipos/prioridades de eventos adicionales como
+  urgencias o quermes.
+- Alcance: se aplicó solo la migración solicitada; no se insertaron datos de
+  prueba ni se cambiaron registros existentes.

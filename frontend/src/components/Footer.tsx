@@ -1,72 +1,60 @@
 import { useState, type FormEvent } from 'react'
 import { api } from '../services/api'
-import '../styles/footer.css'
+import '../styles/wix.css'
 
-type Estado = 'reposo' | 'enviando' | 'ok' | 'error'
-
-// Cambia estos datos por los reales de tu proyecto
-const CONTACTO = { correo: 'correo@ejemplo.com', telefono: '555-555-555', zona: 'Bolivia' }
-const REDES: [string, string][] = [
-  ['Instagram', '#'],
-  ['Facebook', '#'],
-  ['TikTok', '#'],
+// Cambia estos enlaces por las redes reales del proyecto
+const REDES: [string, string, string][] = [
+  ['bi-instagram', 'Instagram', 'https://www.instagram.com/'],
+  ['bi-facebook', 'Facebook', 'https://www.facebook.com/'],
+  ['bi-youtube', 'YouTube', 'https://www.youtube.com/'],
 ]
 
 export default function Footer() {
   const [correo, setCorreo] = useState('')
-  const [estado, setEstado] = useState<Estado>('reposo')
-  const [mensaje, setMensaje] = useState('')
+  const [acepto, setAcepto] = useState(true)
+  const [enviando, setEnviando] = useState(false)
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null)
 
-  async function suscribir(e: FormEvent) {
+  async function enviar(e: FormEvent) {
     e.preventDefault()
-    setEstado('enviando'); setMensaje('')
+    setAviso(null); setEnviando(true)
     try {
-      const r = await api<{ message: string }>('/newsletter', { metodo: 'POST', cuerpo: { correo } })
-      setCorreo(''); setEstado('ok'); setMensaje(r.message)
+      const r = await api<{ message: string }>('/suscripciones', { metodo: 'POST', cuerpo: { correo } })
+      setAviso({ ok: true, texto: r.message }); setCorreo('')
     } catch (err) {
-      setEstado('error'); setMensaje(err instanceof Error ? err.message : 'Ocurrió un error.')
-    }
+      setAviso({ ok: false, texto: err instanceof Error ? err.message : 'Ocurrió un error.' })
+    } finally { setEnviando(false) }
   }
 
   return (
-    <footer className="pie">
-      <div className="pie-contenido">
-        <div>
-          <h4>Acerca de nosotros</h4>
-          <p>Conectamos a deportistas bolivianos con personas y empresas que quieren apoyarlos.</p>
-          <p>{CONTACTO.zona}</p>
-        </div>
-
-        <div>
-          <h4>Contáctanos</h4>
-          <p><a href={'mailto:' + CONTACTO.correo}>{CONTACTO.correo}</a></p>
-          <p><a href={'tel:' + CONTACTO.telefono.replace(/\s|-/g, '')}>{CONTACTO.telefono}</a></p>
-        </div>
-
-        <div>
-          <h4>Síguenos</h4>
-          {REDES.map(([nombre, url]) => (
-            <p key={nombre}><a href={url} target="_blank" rel="noreferrer">{nombre}</a></p>
-          ))}
-        </div>
-
-        <div>
-          <h4>Newsletter</h4>
-          <p>Recibe en tu correo las últimas noticias, historias de deportistas y campañas de apoyo.</p>
-          <form className="pie-form" onSubmit={suscribir}>
-            <input type="email" required placeholder="Correo electrónico" maxLength={150}
-              value={correo} onChange={e => setCorreo(e.target.value)} />
-            <button type="submit" disabled={estado === 'enviando'}>
-              <span>{estado === 'enviando' ? 'Enviando...' : 'Suscribirse'}</span>
-            </button>
+    <footer className="pie-wix">
+      <div className="pie-bloques">
+        <div className="bloque-azul">
+          <span className="script">- Únete -</span>
+          <h2>Recibe las últimas noticias y novedades</h2>
+          <form onSubmit={enviar}>
+            <label htmlFor="correo-boletin">Escribe tu correo *</label>
+            <input id="correo-boletin" type="email" required value={correo} onChange={e => setCorreo(e.target.value)} />
+            <label className="check">
+              <input type="checkbox" required checked={acepto} onChange={e => setAcepto(e.target.checked)} />
+              Sí, quiero recibir el boletín.
+            </label>
+            <button type="submit" className="btn-coral" disabled={enviando}>{enviando ? 'Enviando...' : 'Suscribirme'}</button>
+            {aviso && <small className={aviso.ok ? 'text-success' : 'text-warning'}>{aviso.texto}</small>}
           </form>
-          {mensaje && <small className={'pie-msg ' + estado}>{mensaje}</small>}
+        </div>
+
+        <div className="bloque-mostaza">
+          <h2>¡Saluda!</h2>
+          <div className="redes">
+            {REDES.map(([ico, nombre, url]) => (
+              <a key={nombre} href={url} target="_blank" rel="noreferrer" aria-label={nombre}><i className={'bi ' + ico} /></a>
+            ))}
+          </div>
+          <div className="escudo"><i className="bi bi-trophy-fill" /></div>
         </div>
       </div>
-
-      <div className="pie-base">
-        <span>© {new Date().getFullYear()} Apoyo Deportivo. Todos los derechos reservados.</span>
-      </div>
+      <p className="derechos">© {new Date().getFullYear()} Sistema de Apoyo a Deportistas Bolivianos · Unifranz · La Paz, Bolivia</p>
     </footer>
   )
 }
