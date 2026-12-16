@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\AgradecimientoAporteMail;
+use App\Mail\ApoyoRecibidoMail;
 use App\Mail\NuevaOfertaMail;
 use App\Mail\OfertaAceptadaMail;
 use App\Models\OfertaPatrocinio;
@@ -169,21 +170,39 @@ class OfertaController extends Controller
         });
 
         if ($resultado['completada_ahora']) {
-            try {
-                $deportista = DB::table('usuarios')
-                    ->where('id', $resultado['deportista_id'])
-                    ->value('nombre');
+            $deportista = DB::table('usuarios')
+                ->where('id', $resultado['deportista_id'])
+                ->first(['nombre', 'correo']);
 
+            try {
                 if ($deportista) {
                     Mail::to($u->correo)->send(new AgradecimientoAporteMail(
                         $u->nombre,
-                        $deportista,
+                        $deportista->nombre,
                         $resultado['monto'],
                         'oferta de patrocinio',
                     ));
                 }
             } catch (Throwable $exception) {
                 Log::warning('No se pudo enviar la confirmación de oferta completada.', [
+                    'oferta_id' => $id,
+                    'patrocinador_id' => $u->id,
+                    'deportista_id' => $resultado['deportista_id'],
+                    'exception' => $exception,
+                ]);
+            }
+
+            try {
+                if ($deportista) {
+                    Mail::to($deportista->correo)->send(new ApoyoRecibidoMail(
+                        $deportista->nombre,
+                        $u->nombre,
+                        $resultado['monto'],
+                        'oferta de patrocinio',
+                    ));
+                }
+            } catch (Throwable $exception) {
+                Log::warning('No se pudo avisar al deportista de la oferta completada.', [
                     'oferta_id' => $id,
                     'patrocinador_id' => $u->id,
                     'deportista_id' => $resultado['deportista_id'],

@@ -369,3 +369,55 @@ No implica cambios en el repositorio.
 - Validación: `app`, `db`, `frontend` y `web` quedaron en estado `Running`;
   PostgreSQL informó `healthy`. `/api/estadisticas` respondió HTTP 200 tanto
   desde Nginx en el puerto 8000 como desde el proxy de Vite en el puerto 5173.
+
+## 2026-12-15
+
+- Se configuraron las URL públicas del frontend en los `.env` locales de
+  backend y frontend, sin incluir esos archivos en el control de versiones.
+- Los QR de donaciones y ofertas ahora enlazan a `/recibo`, una ruta pública
+  que muestra deportista, monto, concepto y la marca Apoyo Deportivo. La página
+  aclara que el recibo es de demostración y no confirma un cobro real.
+- Validación: `npm run build` pasó con la advertencia existente de bundle
+  mayor a 500 kB. Docker Compose reinició sus cuatro servicios y Laravel
+  confirmó que la caché de configuración se limpió. La ruta del recibo se
+  comprobó en el navegador local; no se validaron ngrok externo ni el escaneo
+  del QR desde un dispositivo móvil.
+- Diagnóstico completo del sistema: `migrate:status` mostró las 16
+  migraciones aplicadas; los modelos coinciden con las columnas reales; build
+  frontend correcto (advertencia de bundle de 1,97 MB). Se detectó que las
+  pruebas se conectaban a PostgreSQL real por las variables `DB_*` de Docker;
+  fallaron en su primer `CREATE TABLE` sin modificar datos.
+- Con autorización del usuario:
+  - `src/phpunit.xml` fuerza SQLite en memoria con `env` y `server`
+    (`force="true"`). Resultado: 20 pruebas pasaron (112 aserciones) sin
+    conexiones `pgsql`.
+  - `frontend/vite.config.ts` agrega `allowedHosts` para el dominio ngrok
+    `sputter-class-ceremony.ngrok-free.dev`. Validación local con encabezado
+    `Host`: 200 para ese dominio y 403 para otro. No se probó el túnel real.
+  - `Notificaciones.tsx`: la alerta simulada del administrador queda detrás de
+    `VITE_DEMO_ALERTAS=true` (desactivada por defecto). Build correcto; sin
+    validación visual en navegador.
+  - Se cambió la contraseña de la cuenta administradora en la base (la nueva
+    se comunicó al usuario y no se registra aquí). El seeder no se modificó.
+  - Se insertaron 2 campañas de demostración (sin resultados) y una donación
+    de Bs 100 de "Empresa Demo" a la publicación 5 con su notificación al
+    deportista, en una transacción. No se enviaron correos.
+- Flujo de pago, a pedido del usuario:
+  - `ReciboPago.tsx`: se retiró el recuadro "Comprobante de demostración".
+  - `PagoSimulado.tsx`: al pulsar pagar se abre una pestaña; tras los tres
+    segundos y el registro en la API, carga `/recibo` con los datos del pago.
+    El QR del modal sigue usando la URL pública.
+  - Correos: `AgradecimientoAporteMail` incluye la fecha (America/La_Paz);
+    nuevo `ApoyoRecibidoMail` avisa al deportista en donaciones y ofertas
+    completadas. Cada envío tiene su propio `try-catch`.
+  - Validación: 20 pruebas pasaron (116 aserciones) en SQLite en memoria con
+    `Mail::fake` y un fallo SMTP simulado para ambos correos; build frontend
+    correcto. No se probó en navegador ni el envío real por Brevo.
+- A pedido del usuario, `PagoSimulado.tsx` dejó de abrir una pestaña nueva:
+  tras los tres segundos y el registro correcto en la API navega con
+  `useNavigate` a `/recibo` en la misma pestaña; si el pago falla no navega y
+  el modal muestra el error. El QR conserva la URL pública. `/recibo` no tiene
+  protección de sesión y la sesión vive en `AuthProvider` (raíz) con token en
+  `localStorage`. Validación: build correcto; `/recibo` respondió 200 sin
+  sesión en local y con el host de ngrok. No se probó el botón Atrás en
+  navegador.

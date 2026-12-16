@@ -287,7 +287,6 @@ export default function ExplorarDeportistas() {
           </Modal.Header>
           <Modal.Body>
             <PagoSimulado
-              codigo={`APOYO-DEPORTIVO|SIMULADO|OFERTA|${ofertaPago.id}|${ofertaPago.monto.toFixed(2)}`}
               nombre={ofertaPago.nombre} foto={ofertaPago.foto} monto={ofertaPago.monto}
               accion="Pagar oferta" onPagar={pagarOferta}
               onProcesando={setProcesandoPago}

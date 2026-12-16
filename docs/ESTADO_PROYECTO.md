@@ -1,9 +1,34 @@
 # Estado del proyecto
 
-Ultima revision documental: 14 de diciembre de 2026.
-Base: lectura estatica, build frontend, rutas registradas y pruebas Laravel
-con esquema SQLite en memoria. El usuario confirmó la recepción del correo de
-bienvenida con Brevo; los flujos nuevos solo se validaron con `Mail::fake`.
+Ultima revision documental: 15 de diciembre de 2026.
+Base: diagnóstico con `migrate:status`, build frontend, 20 pruebas Laravel
+(SQLite en memoria, ya aislado de PostgreSQL) y conteos de solo lectura. El
+usuario confirmó la recepción del correo de bienvenida con Brevo; los flujos
+nuevos solo se validaron con `Mail::fake`.
+
+## Diagnóstico del 15 de diciembre de 2026
+
+- Las 16 migraciones están aplicadas en PostgreSQL, incluidas las de
+  registros deportivos y campañas. Los modelos `Usuario`, `Patrocinador`,
+  `OfertaPatrocinio` y `Donacion` coinciden con las columnas reales.
+- Todos los módulos del panel (deportista, patrocinador y administrador)
+  están conectados a rutas existentes. Las rutas de administración validan el
+  rol.
+- Corregido: las pruebas usaban la base PostgreSQL real porque Docker define
+  `DB_*` en el contenedor. `phpunit.xml` ahora fuerza SQLite en memoria
+  (`env` y `server` con `force="true"`). No se modificaron datos: cada prueba
+  falló en su primer `CREATE TABLE`.
+- Corregido: Vite acepta el host `sputter-class-ceremony.ngrok-free.dev`
+  (`allowedHosts`). Se comprobó con encabezado `Host` en local (200; otros
+  hosts 403). No se probó el túnel ngrok real ni el escaneo desde un celular.
+- La alerta simulada de notificaciones del administrador solo aparece con
+  `VITE_DEMO_ALERTAS=true` en `frontend/.env`; por defecto está desactivada.
+- Contraseña del administrador cambiada en la base. El seeder conserva la
+  contraseña de ejemplo y la restablecería si se vuelve a ejecutar.
+- Datos de demostración: 2 campañas internas (activa y planificada, sin
+  resultados) y una donación marcada como "Donación de demostración" de la
+  cuenta "Empresa Demo".
+- Sin ruta 404 en el frontend; ESLint no tiene archivo de configuración.
 
 ## Proposito y arquitectura
 
@@ -42,8 +67,8 @@ Plataforma web para conectar deportistas bolivianos y patrocinadores.
 - Consulta y marcado de notificaciones.
 - Indicador de notificaciones no leidas en el menu del panel.
 - El registro de deportistas crea notificaciones para los administradores;
-  la vista de notificaciones suma al contador una alerta de demostracion
-  prioritaria que aparece diez segundos despues de abrir esa seccion.
+  la alerta de demostracion prioritaria (diez segundos despues de abrir
+  notificaciones) solo se muestra si `VITE_DEMO_ALERTAS=true`.
 - Resumen general administrativo con historial global de donaciones y ofertas,
   exportable a PDF y Excel con fecha, patrocinador, deportista, monto en Bs,
   tipo y estado. Usa registros existentes; las ofertas toman su fecha de la
@@ -71,18 +96,21 @@ Plataforma web para conectar deportistas bolivianos y patrocinadores.
 
 ## Pendiente o incompleto
 
-- Las migraciones nuevas para registros deportivos y campanas estan creadas,
-  pero no aplicadas a la base activa.
 - Las donaciones siguen usando pago simulado; sus importes son registros de
   la plataforma y no prueban transacciones procesadas externamente.
 - Los resultados deportivos los declaran los deportistas; no hay verificacion
   documental o por una federacion.
 - Las campanas son internas. La plataforma no registra impresiones, visitas
   ni alcance; los resultados son texto documentado por administradores.
-- Las donaciones y ofertas tienen un flujo de pago simulado con QR ficticio y
-  espera visual de tres segundos. Las publicaciones pueden vincularse a una
-  solicitud abierta; donaciones y ofertas completadas vinculadas se reflejan
-  en su progreso. La solicitud acumula los montos de ofertas completadas.
+- Las donaciones y ofertas tienen un flujo de pago simulado con QR a un recibo
+  público de demostración y espera visual de tres segundos. El recibo muestra
+  deportista, monto y concepto (sin el aviso de demostración, retirado a
+  pedido del usuario) y la misma pestaña navega a él (React Router) al completar el pago. Al
+  completarse, el patrocinador recibe un correo con deportista, monto y fecha,
+  y el deportista una notificación y un correo de apoyo recibido. Las
+  publicaciones pueden vincularse a una solicitud abierta; donaciones y
+  ofertas completadas vinculadas se reflejan en su progreso. La solicitud
+  acumula los montos de ofertas completadas.
 - El endpoint valida el rol e identidad del patrocinador, solicitud existente
   y abierta, y monto positivo. Inserta la oferta pendiente y notifica al
   deportista. `OfertaPatrocinio` permite asignar `solicitud_id` y el endpoint
@@ -106,8 +134,9 @@ Plataforma web para conectar deportistas bolivianos y patrocinadores.
 2. La migracion de dominio agrega una restriccion con
    `ALTER TABLE ... ADD CONSTRAINT`; SQLite no soporta esa forma. No se
    ejecuto la migracion.
-3. El seeder incluye una contrasena administrativa fija. No se sabe si se
-   ejecuta en produccion ni si la contrasena se cambia.
+3. El seeder incluye una contrasena administrativa fija. La cuenta activa ya
+   usa otra contrasena (2026-12-15), pero volver a ejecutar el seeder podria
+   restablecerla.
 4. Sanctum no establece expiracion global y el frontend guarda el token en
    `localStorage`. No se evaluo el despliegue ni el modelo de amenazas.
 5. `auth.php` apunta al modelo `User`/tabla `users`; los flujos propios usan
@@ -119,8 +148,9 @@ Plataforma web para conectar deportistas bolivianos y patrocinadores.
 
 ## Verificaciones pendientes
 
-- Ejecutar las dos migraciones nuevas solo tras autorizar su aplicacion a la
-  base de datos; verificar luego los modulos autenticados con datos reales.
+- Verificar en navegador los modulos autenticados con datos reales (las
+  migraciones ya estan aplicadas).
+- Probar el QR a traves del tunel ngrok real y desde un celular.
 - Probar visualmente los nuevos paneles de patrocinador, donantes, reportes,
   rendimiento y campanas en computadora y movil.
 - Conteos de solo lectura desde `php artisan tinker` en el contenedor `app`

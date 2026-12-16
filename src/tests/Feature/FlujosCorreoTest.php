@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\AgradecimientoAporteMail;
+use App\Mail\ApoyoRecibidoMail;
 use App\Mail\NuevaOfertaMail;
 use App\Mail\OfertaAceptadaMail;
 use App\Mail\RestablecerContrasenaMail;
@@ -106,6 +107,13 @@ class FlujosCorreoTest extends TestCase
             return $mail->hasTo('patrocinador@example.test')
                 && $mail->nombreDeportista === 'Ana Deportista'
                 && $mail->monto === 125.5
+                && $mail->tipoAporte === 'donación'
+                && $mail->fecha !== '';
+        });
+        Mail::assertSent(ApoyoRecibidoMail::class, function (ApoyoRecibidoMail $mail) {
+            return $mail->hasTo('ana@example.test')
+                && $mail->nombreDeportista === 'Ana Deportista'
+                && $mail->monto === 125.5
                 && $mail->tipoAporte === 'donación';
         });
     }
@@ -124,6 +132,10 @@ class FlujosCorreoTest extends TestCase
         Mail::shouldReceive('to')
             ->once()
             ->with('patrocinador@example.test')
+            ->andThrow(new RuntimeException('SMTP temporalmente no disponible.'));
+        Mail::shouldReceive('to')
+            ->once()
+            ->with('ana@example.test')
             ->andThrow(new RuntimeException('SMTP temporalmente no disponible.'));
 
         $this->postJson('/api/publicaciones/1/donar', ['monto' => 125.5])
@@ -196,6 +208,12 @@ class FlujosCorreoTest extends TestCase
         Mail::assertSent(AgradecimientoAporteMail::class, function (AgradecimientoAporteMail $mail) {
             return $mail->hasTo('patrocinador@example.test')
                 && $mail->nombreDeportista === 'Ana Deportista'
+                && $mail->tipoAporte === 'oferta de patrocinio';
+        });
+        Mail::assertSentTimes(ApoyoRecibidoMail::class, 1);
+        Mail::assertSent(ApoyoRecibidoMail::class, function (ApoyoRecibidoMail $mail) {
+            return $mail->hasTo('ana@example.test')
+                && $mail->nombrePatrocinador === 'Patrocinador Uno'
                 && $mail->tipoAporte === 'oferta de patrocinio';
         });
     }

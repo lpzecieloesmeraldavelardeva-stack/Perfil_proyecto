@@ -12,12 +12,15 @@ class AgradecimientoAporteMail extends Mailable
 {
     use Queueable, SerializesModels;
 
+    public readonly string $fecha;
+
     public function __construct(
         public readonly string $nombrePatrocinador,
         public readonly string $nombreDeportista,
         public readonly float $monto,
         public readonly string $tipoAporte,
     ) {
+        $this->fecha = now('America/La_Paz')->format('d/m/Y H:i');
     }
 
     public function envelope(): Envelope
@@ -36,8 +39,9 @@ class AgradecimientoAporteMail extends Mailable
                 'titulo' => '¡Gracias por tu apoyo!',
                 'saludo' => 'Hola ' . $this->nombrePatrocinador . ',',
                 'mensaje' => 'Tu ' . $this->tipoAporte . ' se completó correctamente.',
-                'detalles' => 'Monto: Bs ' . number_format($this->monto, 2, ',', '.')
-                    . ' | Deportista: ' . $this->nombreDeportista,
+                'detalles' => 'Deportista: ' . $this->nombreDeportista
+                    . ' | Monto: Bs ' . number_format($this->monto, 2, ',', '.')
+                    . ' | Fecha: ' . $this->fecha,
             ],
         );
     }

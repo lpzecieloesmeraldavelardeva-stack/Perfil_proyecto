@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\AgradecimientoAporteMail;
+use App\Mail\ApoyoRecibidoMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -43,11 +44,11 @@ class DonacionController extends Controller
             ]);
         });
 
-        try {
-            $deportista = DB::table('usuarios')
-                ->where('id', $p->deportista_id)
-                ->first(['nombre']);
+        $deportista = DB::table('usuarios')
+            ->where('id', $p->deportista_id)
+            ->first(['nombre', 'correo']);
 
+        try {
             if ($deportista) {
                 Mail::to($u->correo)->send(new AgradecimientoAporteMail(
                     $u->nombre,
@@ -58,6 +59,23 @@ class DonacionController extends Controller
             }
         } catch (Throwable $exception) {
             Log::warning('No se pudo enviar la confirmación de donación.', [
+                'patrocinador_id' => $u->id,
+                'deportista_id' => $p->deportista_id,
+                'exception' => $exception,
+            ]);
+        }
+
+        try {
+            if ($deportista) {
+                Mail::to($deportista->correo)->send(new ApoyoRecibidoMail(
+                    $deportista->nombre,
+                    $empresa,
+                    (float) $d['monto'],
+                    'donación',
+                ));
+            }
+        } catch (Throwable $exception) {
+            Log::warning('No se pudo avisar al deportista de la donación recibida.', [
                 'patrocinador_id' => $u->id,
                 'deportista_id' => $p->deportista_id,
                 'exception' => $exception,

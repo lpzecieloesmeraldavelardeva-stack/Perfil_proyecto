@@ -51,7 +51,8 @@ export default function Notificaciones({
   useEffect(() => { void cargar() }, [])
 
   useEffect(() => {
-    if (!esAdministrador) return
+    // Alerta simulada solo para demostraciones: VITE_DEMO_ALERTAS=true en frontend/.env
+    if (!esAdministrador || import.meta.env.VITE_DEMO_ALERTAS !== 'true') return
 
     const timeout = window.setTimeout(() => {
       setSimuladas(actuales => {

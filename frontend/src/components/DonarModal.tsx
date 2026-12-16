@@ -41,7 +41,6 @@ export default function DonarModal({ id, nombre, foto, meta, recaudado, onCerrar
         <>
           <Modal.Body>
             <PagoSimulado
-              codigo={`APOYO-DEPORTIVO|SIMULADO|DONACION|${id}|${Number(monto).toFixed(2)}`}
               nombre={nombre} foto={foto} monto={Number(monto)} accion="Donar"
               onPagar={pagar} onProcesando={setProcesando}
               onExito={() => { onExito(); onCerrar() }}
