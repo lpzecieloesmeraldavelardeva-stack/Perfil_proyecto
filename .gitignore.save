@@ -1,9 +1,0 @@
-.env
-node_modules
-dist
-legacy-php/config/db.php 
-src/.env
-vendor/
-storage/logs/
-*.log
-
